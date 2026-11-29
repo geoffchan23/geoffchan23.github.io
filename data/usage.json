@@ -1,11 +1,10 @@
 {
-  "generatedAt": "2026-11-29T16:52:43Z",
+  "generatedAt": "2026-11-29T17:52:58Z",
   "last24h": {
-    "totalTokens": 62809425,
-    "costUsd": 61.30525334999994,
+    "totalTokens": 11972031,
+    "costUsd": 14.214131499999997,
     "byModel": {
-      "claude-sonnet-5-5": 10932023,
-      "claude-opus-5-5": 51877402
+      "claude-opus-5-5": 11972031
     }
   },
   "hourly": [
