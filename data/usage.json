@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-29T19:53:28Z",
+  "generatedAt": "2026-11-29T20:53:44Z",
   "last24h": {
-    "totalTokens": 14806582,
-    "costUsd": 16.434294249999997,
+    "totalTokens": 12563850,
+    "costUsd": 12.585428499999995,
     "byModel": {
-      "claude-opus-5-5": 14806582
+      "claude-opus-5-5": 12563850
     }
   },
   "hourly": [
