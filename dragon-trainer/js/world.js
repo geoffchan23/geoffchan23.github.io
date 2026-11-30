@@ -159,6 +159,15 @@ export class World {
     if (hatched() && !p.walking && !best) consider(this.dragon.x, this.dragon.y - 8, { type: 'dragon', label: 'Pet ' + S.dragon.name, x: this.dragon.x, y: this.dragon.y - 50 }, 16);
     return best;
   }
+  // touch: tap the prompt bubble (or the thing itself) to use it
+  tapAt(sx, sy) {
+    const g = this.game, wx = this.cam.x + sx / g.zoom, wy = this.cam.y + sy / g.zoom;
+    const pr = this.prompt;
+    if (pr && Math.abs(wx - pr.x) < 70 && Math.abs(wy - pr.y) < 22) { this.activate(pr); return true; }
+    if (pr && Math.hypot(wx - pr.x, wy - (pr.y + 40)) < 40) { this.activate(pr); return true; }
+    if (hatched() && Math.hypot(wx - this.dragon.x, wy - (this.dragon.y - 18)) < 24) { this.activate({ type: 'dragon' }); return true; }
+    return false;
+  }
   activate(it) {
     if (it.type === 'obj' || it.type === 'fish') {
       const o = it.type === 'fish' ? { action: 'fish', label: it.label } : it.o;

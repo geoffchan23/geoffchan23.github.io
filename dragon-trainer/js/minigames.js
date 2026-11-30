@@ -16,6 +16,14 @@ function label(ctx, text, x, y, size = 22, color = '#fff') {
 }
 function emoji(ctx, e, x, y, size) { ctx.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e, x, y); ctx.textBaseline = 'alphabetic'; }
 
+
+// painted backgrounds (loaded at boot into window.__bg); cover-fit, anchored by fx/fy (0..1)
+function paintBg(ctx, key, W, H, fx = 0.5, fy = 0.5) {
+  const img = window.__bg && window.__bg[key]; if (!img) return false;
+  const k = Math.max(W / img.width, H / img.height), w = img.width * k, h = img.height * k;
+  ctx.drawImage(img, (W - w) * fx, (H - h) * fy, w, h); return true;
+}
+
 // ------------------------------------------------------------------ Fishing
 export class Fishing {
   constructor(game, opts, onEnd) {
@@ -54,24 +62,10 @@ export class Fishing {
   }
   draw(ctx) {
     const g = this.game, W = g.vw, H = g.vh; ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
-    // sky and sea
-    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.35);
-    if (this.night) { sky.addColorStop(0, '#0f1f4a'); sky.addColorStop(1, '#2c4a8a'); } else { sky.addColorStop(0, '#7cc8ff'); sky.addColorStop(1, '#ffe2b8'); }
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H * 0.35);
-    if (this.night) { ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(W * 0.8, H * 0.1, 22, 0, 7); ctx.fill(); for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(255,255,255,${0.4 + (i % 3) * 0.2})`; ctx.fillRect((i * 97) % W, (i * 53) % (H * 0.3), 2, 2); } }
-    else { ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.arc(W * 0.8, H * 0.12, 26, 0, 7); ctx.fill(); }
-    // distant island
-    ctx.fillStyle = this.night ? '#1f3a4a' : '#5f9a6a'; ctx.beginPath(); ctx.ellipse(W * 0.25, H * 0.35, W * 0.22, 24, 0, Math.PI, 0); ctx.fill();
-    const sea = ctx.createLinearGradient(0, H * 0.35, 0, H);
-    if (this.pond) { sea.addColorStop(0, '#3f9fb0'); sea.addColorStop(1, '#2a6f7a'); }
-    else if (this.night) { sea.addColorStop(0, '#1b3f73'); sea.addColorStop(1, '#0e2347'); } else { sea.addColorStop(0, '#4fb3e8'); sea.addColorStop(1, '#1f6fb0'); }
-    ctx.fillStyle = sea; ctx.fillRect(0, H * 0.35, W, H);
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2;
-    for (let i = 0; i < 18; i++) { const y = H * 0.4 + (i * 37) % (H * 0.5), x = ((i * 131 + this.t * 20) % (W + 60)) - 30; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 10, y - 4, x + 20, y); ctx.stroke(); }
-    // dock + dragon
-    ctx.fillStyle = '#8a5a32'; ctx.fillRect(0, H * 0.82, W * 0.4, H * 0.2);
-    ctx.fillStyle = '#a8713f'; for (let x = 0; x < W * 0.4; x += 24) ctx.fillRect(x + 1, H * 0.82, 22, 10);
-    if (this.dragon) drawDragon(ctx, W * 0.12, H * 0.86, { ...this.dragon, facing: 1, pose: this.state === 'done' ? 'happy' : 'idle', mood: 'happy', t: this.t, scale: Math.min(1.2, W / 400) });
+    if (!paintBg(ctx, 'fishing', W, H, 0, 0.6)) { ctx.fillStyle = '#4fb3e8'; ctx.fillRect(0, 0, W, H); }
+    if (this.pond) { ctx.fillStyle = 'rgba(40,110,80,0.25)'; ctx.fillRect(0, 0, W, H); }
+    if (this.night) { ctx.fillStyle = 'rgba(10,20,70,0.5)'; ctx.fillRect(0, 0, W, H); }
+    if (this.dragon) drawDragon(ctx, W * 0.13, H * 0.9, { ...this.dragon, facing: 1, pose: this.state === 'done' ? 'happy' : 'idle', mood: 'happy', t: this.t, scale: Math.min(1.2, W / 400) });
     // bobber
     const bx = W * 0.62, by = H * 0.6;
     ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(W * 0.3, H * 0.55); ctx.quadraticCurveTo(W * 0.5, H * 0.35, bx, by - 8); ctx.stroke();
@@ -160,10 +154,7 @@ export class Training {
   }
   draw(ctx) {
     const g = this.game, W = g.vw, H = g.vh; ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
-    const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#9fd8ff'); sky.addColorStop(0.55, '#e8f6ff'); sky.addColorStop(0.56, '#d9c08a'); sky.addColorStop(1, '#c4a46a');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    // fence line
-    ctx.fillStyle = '#8a5a32'; for (let x = 0; x < W; x += 40) ctx.fillRect(x, H * 0.5, 6, H * 0.06); ctx.fillRect(0, H * 0.51, W, 5); ctx.fillRect(0, H * 0.535, W, 5);
+    if (!paintBg(ctx, 'training', W, H, 0.5, 0.7)) { ctx.fillStyle = '#d9c08a'; ctx.fillRect(0, 0, W, H); }
     drawDragon(ctx, W / 2, H * 0.9, { ...this.dragon, facing: 1, pose: this.pose, mood: 'happy', t: this.t, scale: Math.min(1.8, W / 280) });
     for (const it of this.items) {
       const k = Math.min(1, it.life / it.max);
@@ -200,9 +191,8 @@ export class Mining {
   }
   draw(ctx) {
     const g = this.game, W = g.vw, H = g.vh; ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
-    const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#6a5a8a'); bg.addColorStop(1, '#3a2f4a');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    for (let i = 0; i < 20; i++) { ctx.fillStyle = ['#5ad1ff', '#ff5a8a', '#7dff9a', '#ffd34d'][i % 4]; ctx.globalAlpha = 0.3 + 0.3 * Math.sin(this.t * 2 + i); ctx.beginPath(); ctx.arc((i * 137) % W, (i * 71) % (H * 0.6), 3, 0, 7); ctx.fill(); }
+    if (!paintBg(ctx, 'mine', W, H, 0.5, 0.6)) { ctx.fillStyle = '#3a2f4a'; ctx.fillRect(0, 0, W, H); }
+    for (let i = 0; i < 0; i++) { ctx.fillStyle = ['#5ad1ff', '#ff5a8a', '#7dff9a', '#ffd34d'][i % 4]; ctx.globalAlpha = 0.3 + 0.3 * Math.sin(this.t * 2 + i); ctx.beginPath(); ctx.arc((i * 137) % W, (i * 71) % (H * 0.6), 3, 0, 7); ctx.fill(); }
     ctx.globalAlpha = 1;
     const cx = W / 2 + (this.shake > 0 ? rand(-6, 6) : 0), cy = H * 0.5;
     const k = this.taps / this.need;

@@ -10,7 +10,7 @@ import { Fishing, Training, Mining, Hatching, DRILLS } from './minigames.js';
 import { initInput, input } from './input.js';
 import { loadImage, BASE } from './mapcore.js';
 const BG = {}; const peekBg = k => BG[k];
-export function loadBackgrounds() { return Promise.all(['home', 'arena'].map(k => loadImage(`${BASE}bg/${k}.webp`).then(i => { BG[k] = i; }))); }
+export function loadBackgrounds() { return Promise.all(['home', 'arena', 'fishing', 'training', 'mine'].map(k => loadImage(`${BASE}bg/${k}.webp`).then(i => { BG[k] = i; }))); }
 window.__bg = BG;
 import { initAudio, sfx, playMusic, stopMusic, setMuted } from './audio.js';
 
@@ -73,7 +73,8 @@ function closeAllPanels() { for (const p of [...panelStack]) p.close(); }
 function celebrate({ title, text, icon = '🎉', dragon = false, button = 'Yay!', onClose }) {
   const body = h(`<div class="celebrate"><div class="cel-icon">${icon}</div>${dragon ? '<canvas class="cel-dragon" width="360" height="300"></canvas>' : ''}<p>${text}</p><button class="btn big primary">${button}</button></div>`);
   const p = openPanel({ title, icon: '', body, cls: 'cel-panel', onClose });
-  $('button', body).onclick = () => p.close();
+  const openedAt = performance.now();
+  $('button', body).onclick = () => { if (performance.now() - openedAt > 600) p.close(); };
   if (dragon) {
     const cv = $('.cel-dragon', body), c = cv.getContext('2d'); let t = 0;
     const loop = () => { if (!cv.isConnected) return; t += 1 / 60; c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 180, 150); drawDragon(c, 90, 138, { element: S.dragon.element, shiny: S.dragon.shiny, stage: stage().id, facing: 1, pose: 'happy', mood: 'happy', t, scale: 1.25 }); requestAnimationFrame(loop); };
@@ -571,7 +572,9 @@ function askName() {
   requestAnimationFrame(loop);
   const p = openPanel({ title: 'Name Your Dragon', icon: '🐉', body });
   $('.x', p).style.display = 'none';
+  const openedAt = performance.now();
   $('.btn', body).onclick = () => {
+    if (performance.now() - openedAt < 900) return; // ignore leftover taps from the hatch
     const name = inp.value.trim().slice(0, 14) || sugg[0];
     d.name = name; ST.rollDaily(); S.daily.date = ''; ST.rollDaily(); save();
     p.remove(); panelStack = panelStack.filter(x => x !== p); input.enabled = true;
@@ -1170,10 +1173,12 @@ function boot() {
   game.canvas = $('#game'); game.ctx = game.canvas.getContext('2d');
   resize(); addEventListener('resize', () => { resize(); if (game.home) game.home.layout(); });
   initInput($('#joy-zone'), $('#joy-knob'), $('#btn-a'));
+  addEventListener('pointerdown', () => initAudio(), { once: false, passive: true });
   game.canvas.addEventListener('pointerdown', e => {
     initAudio();
     const target = game.sub || (game.scene === 'home' ? game.home : null);
     if (target && target.tap) target.tap(e.clientX, e.clientY);
+    else if (game.scene === 'world' && input.enabled) game.world.tapAt(e.clientX, e.clientY);
   });
   $('#hud-bag').onclick = () => { initAudio(); openBag(ST.dailyGiftAvailable() || (S.daily.quests || []).some(q => q.p >= q.n && !q.claimed) ? 'jobs' : 'dragon'); };
   $('#hud-dragon').onclick = () => { initAudio(); openBag('dragon'); };

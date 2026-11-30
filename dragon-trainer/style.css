@@ -5,7 +5,7 @@
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #1b3a2a; font-family: Fredoka, 'Trebuchet MS', system-ui, sans-serif; color: var(--ink); user-select: none; -webkit-user-select: none; touch-action: none; }
+html, body { overscroll-behavior: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; margin: 0; height: 100%; overflow: hidden; background: #1b3a2a; font-family: Fredoka, 'Trebuchet MS', system-ui, sans-serif; color: var(--ink); user-select: none; -webkit-user-select: none; touch-action: none; }
 button { font-family: inherit; color: inherit; cursor: pointer; }
 #game { position: fixed; inset: 0; display: block; }
 
