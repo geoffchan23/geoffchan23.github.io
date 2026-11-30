@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><title>map debug</title><style>body{margin:0;background:#222}</style></head><body>
+<canvas id="c"></canvas>
+<script type="module">
+import { loadMap, drawMap, reachable, interactPoints } from '../js/mapcore.js';
+const q = new URLSearchParams(location.search);
+const map = await loadMap(q.get('map') || 'village');
+const c = document.getElementById('c'); c.width = map.w; c.height = map.h; const ctx = c.getContext('2d');
+drawMap(ctx, map, { x: 0, y: 0, w: map.w, h: map.h }, [], { debug: q.has('debug') });
+// reachability report
+const can = reachable(map, map.spawn.x, map.spawn.y);
+const report = { unreachable: [] };
+for (const p of interactPoints(map)) if (!can(p.x, p.y)) report.unreachable.push(p.label + '@' + Math.round(p.x) + ',' + Math.round(p.y));
+for (const e of map.exits) { let ok = false; for (let x = e.x; x <= e.x + e.w; x += 4) for (let y = e.y; y <= e.y + e.h; y += 4) if (can(Math.min(map.w - 1, x), Math.min(map.h - 1, y))) ok = true;
+  if (!ok) report.unreachable.push('exit ' + e.to); }
+window.report = report; document.title = 'ready';
+</script></body></html>

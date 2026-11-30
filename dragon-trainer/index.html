@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Dragon Trainer">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#2a1a10">
+  <meta name="description" content="Hatch a dragon egg, raise your dragon, explore the village and battle in the arena.">
+  <title>Dragon Trainer</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="title">
+  <canvas id="game"></canvas>
+
+  <div id="hud" style="display:none">
+    <div class="hud-left">
+      <button id="hud-dragon" class="hud-chip"><canvas width="96" height="96"></canvas><div><div class="hd-name"></div><div class="hd-sub"></div><div class="hd-bars"></div></div></button>
+    </div>
+    <div class="hud-right">
+      <div id="hud-coins" class="hud-pill">🪙 <b>0</b></div>
+      <button id="hud-home" class="hud-btn" aria-label="Go home">🏠</button>
+      <button id="hud-bag" class="hud-btn" aria-label="Trainer book">📕<span class="dot"></span></button>
+    </div>
+  </div>
+
+  <div id="area-name"></div>
+
+  <div id="controls" style="display:none">
+    <div id="joy-zone"><div class="joy-base"><div id="joy-knob"></div></div></div>
+    <button id="btn-a" aria-label="Action">A</button>
+  </div>
+
+  <div id="home-actions" style="display:none"></div>
+
+  <div id="speech"><canvas width="120" height="120"></canvas><div><div class="sp-name"></div><div class="sp-text"></div></div></div>
+  <div id="toasts"></div>
+  <div id="overlay-root"></div>
+  <div id="screen-root"></div>
+  <div id="confetti"></div>
+  <div id="fade"></div>
+
+  <noscript>Dragon Trainer needs JavaScript to run.</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

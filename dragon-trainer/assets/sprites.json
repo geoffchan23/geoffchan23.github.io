@@ -1,0 +1,366 @@
+{
+ "dragons": {
+  "fire": {
+   "hatchling": {
+    "w": 185,
+    "h": 238,
+    "rel": 0.487,
+    "floatGap": 0.022
+   },
+   "youngling": {
+    "w": 251,
+    "h": 328,
+    "rel": 0.671,
+    "floatGap": 0.022
+   },
+   "teen": {
+    "w": 312,
+    "h": 420,
+    "rel": 0.859,
+    "floatGap": 0.02
+   },
+   "adult": {
+    "w": 326,
+    "h": 420,
+    "rel": 0.984,
+    "floatGap": 0.02
+   },
+   "elder": {
+    "w": 309,
+    "h": 420,
+    "rel": 1.0,
+    "floatGap": 0.0
+   }
+  },
+  "water": {
+   "hatchling": {
+    "w": 179,
+    "h": 251,
+    "rel": 0.309,
+    "floatGap": 0.115
+   },
+   "youngling": {
+    "w": 184,
+    "h": 420,
+    "rel": 0.646,
+    "floatGap": 0.051
+   },
+   "teen": {
+    "w": 187,
+    "h": 420,
+    "rel": 0.761,
+    "floatGap": 0.048
+   },
+   "adult": {
+    "w": 197,
+    "h": 420,
+    "rel": 0.915,
+    "floatGap": 0.007
+   },
+   "elder": {
+    "w": 244,
+    "h": 420,
+    "rel": 1.0,
+    "floatGap": 0.0
+   }
+  },
+  "nature": {
+   "hatchling": {
+    "w": 105,
+    "h": 132,
+    "rel": 0.241,
+    "floatGap": 0.024
+   },
+   "youngling": {
+    "w": 211,
+    "h": 210,
+    "rel": 0.383,
+    "floatGap": 0.022
+   },
+   "teen": {
+    "w": 300,
+    "h": 315,
+    "rel": 0.575,
+    "floatGap": 0.022
+   },
+   "adult": {
+    "w": 361,
+    "h": 397,
+    "rel": 0.724,
+    "floatGap": 0.016
+   },
+   "elder": {
+    "w": 330,
+    "h": 420,
+    "rel": 1.0,
+    "floatGap": 0.0
+   }
+  },
+  "storm": {
+   "hatchling": {
+    "w": 203,
+    "h": 232,
+    "rel": 0.374,
+    "floatGap": 0.031
+   },
+   "youngling": {
+    "w": 245,
+    "h": 398,
+    "rel": 0.641,
+    "floatGap": 0.019
+   },
+   "teen": {
+    "w": 250,
+    "h": 420,
+    "rel": 0.789,
+    "floatGap": 0.023
+   },
+   "adult": {
+    "w": 273,
+    "h": 420,
+    "rel": 0.918,
+    "floatGap": 0.011
+   },
+   "elder": {
+    "w": 257,
+    "h": 420,
+    "rel": 1.0,
+    "floatGap": 0.0
+   }
+  },
+  "frost": {
+   "hatchling": {
+    "w": 157,
+    "h": 139,
+    "rel": 0.214,
+    "floatGap": 0.026
+   },
+   "youngling": {
+    "w": 241,
+    "h": 287,
+    "rel": 0.442,
+    "floatGap": 0.014
+   },
+   "teen": {
+    "w": 307,
+    "h": 420,
+    "rel": 0.675,
+    "floatGap": 0.009
+   },
+   "adult": {
+    "w": 301,
+    "h": 420,
+    "rel": 0.807,
+    "floatGap": 0.006
+   },
+   "elder": {
+    "w": 302,
+    "h": 420,
+    "rel": 1.0,
+    "floatGap": 0.0
+   }
+  },
+  "stone": {
+   "hatchling": {
+    "w": 116,
+    "h": 124,
+    "rel": 0.263,
+    "floatGap": 0.036
+   },
+   "youngling": {
+    "w": 226,
+    "h": 236,
+    "rel": 0.5,
+    "floatGap": 0.023
+   },
+   "teen": {
+    "w": 337,
+    "h": 316,
+    "rel": 0.669,
+    "floatGap": 0.019
+   },
+   "adult": {
+    "w": 411,
+    "h": 397,
+    "rel": 0.841,
+    "floatGap": 0.015
+   },
+   "elder": {
+    "w": 398,
+    "h": 420,
+    "rel": 1.0,
+    "floatGap": 0.0
+   }
+  },
+  "cloud": {
+   "hatchling": {
+    "w": 146,
+    "h": 315,
+    "rel": 0.393,
+    "floatGap": 0.268
+   },
+   "youngling": {
+    "w": 171,
+    "h": 420,
+    "rel": 0.612,
+    "floatGap": 0.17
+   },
+   "teen": {
+    "w": 155,
+    "h": 420,
+    "rel": 0.787,
+    "floatGap": 0.107
+   },
+   "adult": {
+    "w": 167,
+    "h": 420,
+    "rel": 0.949,
+    "floatGap": 0.015
+   },
+   "elder": {
+    "w": 225,
+    "h": 420,
+    "rel": 1.0,
+    "floatGap": 0.0
+   }
+  },
+  "moth": {
+   "hatchling": {
+    "w": 177,
+    "h": 173,
+    "rel": 0.28,
+    "floatGap": 0.002
+   },
+   "youngling": {
+    "w": 241,
+    "h": 283,
+    "rel": 0.458,
+    "floatGap": 0.013
+   },
+   "teen": {
+    "w": 292,
+    "h": 383,
+    "rel": 0.62,
+    "floatGap": 0.013
+   },
+   "adult": {
+    "w": 316,
+    "h": 420,
+    "rel": 0.765,
+    "floatGap": 0.01
+   },
+   "elder": {
+    "w": 309,
+    "h": 420,
+    "rel": 1.0,
+    "floatGap": 0.0
+   }
+  },
+  "pixie": {
+   "hatchling": {
+    "w": 224,
+    "h": 367,
+    "rel": 0.518,
+    "floatGap": 0.109
+   },
+   "youngling": {
+    "w": 222,
+    "h": 420,
+    "rel": 0.637,
+    "floatGap": 0.141
+   },
+   "teen": {
+    "w": 228,
+    "h": 420,
+    "rel": 0.753,
+    "floatGap": 0.124
+   },
+   "adult": {
+    "w": 232,
+    "h": 420,
+    "rel": 0.912,
+    "floatGap": 0.047
+   },
+   "elder": {
+    "w": 225,
+    "h": 420,
+    "rel": 1.0,
+    "floatGap": 0.0
+   }
+  },
+  "swamp": {
+   "hatchling": {
+    "w": 117,
+    "h": 153,
+    "rel": 0.276,
+    "floatGap": 0.038
+   },
+   "youngling": {
+    "w": 223,
+    "h": 294,
+    "rel": 0.53,
+    "floatGap": 0.031
+   },
+   "teen": {
+    "w": 298,
+    "h": 388,
+    "rel": 0.699,
+    "floatGap": 0.027
+   },
+   "adult": {
+    "w": 360,
+    "h": 420,
+    "rel": 0.861,
+    "floatGap": 0.02
+   },
+   "elder": {
+    "w": 393,
+    "h": 420,
+    "rel": 1.0,
+    "floatGap": 0.0
+   }
+  }
+ },
+ "eggs": {
+  "fire": {
+   "w": 219,
+   "h": 300
+  },
+  "water": {
+   "w": 273,
+   "h": 300
+  },
+  "nature": {
+   "w": 203,
+   "h": 300
+  },
+  "storm": {
+   "w": 232,
+   "h": 300
+  },
+  "frost": {
+   "w": 225,
+   "h": 300
+  },
+  "stone": {
+   "w": 220,
+   "h": 300
+  },
+  "cloud": {
+   "w": 221,
+   "h": 300
+  },
+  "moth": {
+   "w": 220,
+   "h": 300
+  },
+  "pixie": {
+   "w": 220,
+   "h": 300
+  },
+  "swamp": {
+   "w": 229,
+   "h": 300
+  }
+ }
+}
