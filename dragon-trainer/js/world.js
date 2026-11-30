@@ -4,6 +4,8 @@ import { loadMap, drawMap, bodyHits, interactPoints, worldSprite, peekImage, BAS
 import { drawDragon, drawPlayer, drawPig, drawSheep, drawChicken, drawNPC } from './sprites.js';
 import { S, now, hatched, stage, mood, isUnlocked, questProgress, addBond, dateKey, saveSoon } from './state.js';
 import { UNLOCKS } from './data.js';
+import { canPoke, pokeLabel, worldState, objKey } from './interact.js';
+import { tinted } from './sprites.js';
 import { input, readInput } from './input.js';
 
 export { MAPS };
@@ -86,7 +88,7 @@ export class World {
       // walking up into a door enters it
       if (p.dir === 'up' && hy) {
         const d = this.map.objects.find(o => o.door !== undefined && Math.abs(p.x - (o.x + o.door)) < 16 && p.y - o.y < 14 && p.y - o.y > -4);
-        if (d) this.activate({ type: 'obj', o: d });
+        if (d && !(this.doorCd > 0)) { this.doorCd = 1.5; this.activate({ type: 'obj', o: d }); }
       }
       const moved = Math.hypot(p.x - ox, p.y - oy);
       p.dist += moved;
@@ -105,7 +107,7 @@ export class World {
       }
       for (const e of this.map.exits) if ((!e.unlock || isUnlocked(e.unlock)) && p.x >= e.x && p.x <= e.x + e.w && p.y >= e.y && p.y <= e.y + e.h) { this.game.travel(e.to, e.tx, e.ty); return; }
     }
-    this.lockCd -= dt;
+    this.lockCd -= dt; this.doorCd = (this.doorCd || 0) - dt;
     if (hatched()) this.updateDragon(dt);
     this.updateWanderers(this.npcs, dt, 32);
     this.updateWanderers(this.animals, dt, 20);
@@ -153,7 +155,12 @@ export class World {
     const consider = (x, y, item, r = 34) => { const d = Math.hypot(x - fx, y - fy); if (d < Math.min(bd, r)) { bd = d; best = item; } };
     for (const pt of interactPoints(this.map)) consider(pt.x, pt.y, { type: pt.o ? 'obj' : 'fish', o: pt.o || pt.fish, label: pt.label, x: pt.x, y: pt.y - 54 }, pt.fish ? 40 : 34);
     for (const n of this.npcs) consider(n.x, n.y, { type: 'npc', n, label: n.name, x: n.x, y: n.y - 60 });
-    for (const a of this.animals) if (a.action) consider(a.x, a.y, { type: 'obj', o: a, label: a.label, x: a.x, y: a.y - 40 });
+    for (const a of this.animals) if (a.action) {
+      // pen animals can be called from anywhere along the fence
+      const near = a.pen ? { x: Math.max(a.pen[0], Math.min(a.pen[2], fx)), y: Math.max(a.pen[1], Math.min(a.pen[3], fy)) } : a;
+      consider(near.x, near.y, { type: 'obj', o: a, label: a.id === 'truffles' && S.dragon && !hatched() ? 'Ask Truffles to sit on egg!' : a.label, x: a.x, y: a.y - 40 }, a.pen ? 46 : 34);
+    }
+    if (!best) for (const o of this.map.objects) if (canPoke(o)) consider(o.x, o.y + 10, { type: 'poke', o, label: pokeLabel(o), x: o.x, y: o.y - Math.min(o.h, 70) - 6 }, 24);
     for (const m of this.mushrooms()) consider(m.x, m.y, { type: 'pickup', m, kind: 'mushroom', label: 'Mushroom', x: m.x, y: m.y - 26 }, 28);
     for (const m of this.glints()) consider(m.x, m.y, { type: 'pickup', m, kind: 'glint', label: 'Sparkle!', x: m.x, y: m.y - 26 }, 28);
     if (hatched() && !p.walking && !best) consider(this.dragon.x, this.dragon.y - 8, { type: 'dragon', label: 'Pet ' + S.dragon.name, x: this.dragon.x, y: this.dragon.y - 50 }, 16);
@@ -176,8 +183,9 @@ export class World {
     } else if (it.type === 'npc') {
       const n = it.n; n.talking = 3; n.facing = this.player.x > n.x ? 1 : -1;
       n.lineIdx = ((n.lineIdx ?? -1) + 1) % n.lines.length;
-      this.game.say(n.name, n.lines[n.lineIdx], n.id);
-    } else if (it.type === 'pickup') { this.forageState().glintsFound.push(it.m.id); this.game.pickup(it.kind, it.m); }
+      this.game.talk(n);
+    } else if (it.type === 'poke') { this.dragon.hop = 0.4; this.game.action('poke', it.o); }
+    else if (it.type === 'pickup') { this.forageState().glintsFound.push(it.m.id); this.game.pickup(it.kind, it.m); }
     else if (it.type === 'dragon') { this.dragon.hop = 0.7; this.game.petDragon(); this.hearts(this.dragon.x, this.dragon.y - 40); }
   }
 
@@ -189,7 +197,8 @@ export class World {
   draw(ctx) {
     const g = this.game, z = g.zoom * g.dpr, cam = this.cam, t = now(), time = this.time;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#2a3a22'; ctx.fillRect(0, 0, g.canvas.width, g.canvas.height);
-    ctx.setTransform(z, 0, 0, z, -Math.round(cam.x * z), -Math.round(cam.y * z));
+    const shk = this.shake > 0 ? (this.shake -= 1 / 60, rand(-3, 3)) : 0;
+    ctx.setTransform(z, 0, 0, z, -Math.round((cam.x + shk) * z), -Math.round(cam.y * z));
     ctx.imageSmoothingQuality = 'high';
     const f = this.forageState(), today = dateKey();
     const actors = [];
@@ -208,8 +217,17 @@ export class World {
     }
     for (const m of this.mushrooms()) actors.push({ y: m.y, draw: c => this.drawMushroom(c, m.x, m.y) });
     for (const m of this.glints()) actors.push({ y: m.y - 0.5, draw: c => this.drawGlint(c, m.x, m.y, time) });
-    const swap = o => o.s === 'berrybush' && (f.bushes[o.id] || 0) > t ? this.bushEmpty : o.s.startsWith('gemrock') && f.rocks[o.id] === today ? this.rockEmpty : null;
+    const mapId = this.map.id;
+    const swap = (o, i) => {
+      if (o.s === 'berrybush' && (f.bushes[o.id] || 0) > t) return this.bushEmpty;
+      if (o.s.startsWith('gemrock') && f.rocks[o.id] === today) return this.rockEmpty;
+      const k = worldState(objKey(mapId, o, i));
+      if (!k || k === 'lit') return null;
+      if (k === 'rubble') return this.rockEmpty;
+      return { img: tinted(o.img, k), sy: k === 'smashed' ? 0.45 : k === 'blown' ? 0.35 : 1 };
+    };
     drawMap(ctx, this.map, { x: cam.x, y: cam.y, w: this.vw, h: this.vh }, actors, { swap, debug: this.game.debug });
+    this.drawMarkers(ctx, time, t);
     // see-through silhouette when Levi is hidden behind something tall
     const hidden = this.map.objects.some(o => o.z !== 'ground' && o.foot && o.y > p.y && o.y - o.h < p.y - 30 && Math.abs(o.x - p.x) < o.w / 2 - 6);
     if (hidden) { ctx.save(); ctx.globalAlpha = 0.45; drawPlayer(ctx, p.x, p.y, S.player.look, { dir: p.dir, walking: p.walking, frame: Math.floor(p.dist / 10), t: time }); ctx.restore(); }
@@ -226,6 +244,32 @@ export class World {
     if (this.prompt) this.drawPrompt(ctx, this.prompt, time);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.drawWeather(ctx, t, time);
+  }
+  drawMarkers(ctx, time, t) {
+    const bob = Math.sin(time * 5) * 3;
+    const mark = (x, y, txt = '!') => {
+      ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = '#6b4528'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y + bob, 9, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#6b4528'; ctx.font = '800 13px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + bob + 1); ctx.textBaseline = 'alphabetic';
+    };
+    for (const n of this.npcs) if (this.game.questTarget && this.game.questTarget(n.id)) mark(n.x, n.y - 60);
+    const e = S.dragon && !hatched() && S.dragon.egg;
+    if (e && e.pigUntil <= t && (e.pigReadyAt <= t)) for (const a of this.animals) if (a.id === 'truffles') { mark(a.x, a.y - 40); if (!this.prompt) { ctx.font = '700 9px Fredoka'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#4a2f1a'; ctx.lineWidth = 3; ctx.textAlign = 'center'; ctx.strokeText('Egg helper!', a.x, a.y - 54 + bob); ctx.fillText('Egg helper!', a.x, a.y - 54 + bob); } }
+  }
+  dragonFx(o, fx) {
+    const x = o.x, y = o.y - Math.min(o.h, 60) * 0.5;
+    const d = this.dragon; d.facing = x > d.x ? 1 : -1; d.hop = 0.6;
+    const C = { fire: ['#ff6b2d', '#ffb02e', '#ffe066'], splash: ['#5ad1ff', '#bfefff', '#ffffff'], leaf: ['#5cc85a', '#9be06f', '#ff8fb1'], zap: ['#fff59d', '#ffe066', '#a77bff'], ice: ['#bfefff', '#ffffff', '#8fd8ff'], smash: ['#8a6a4a', '#b9a58a', '#5e4c3c'], wind: ['#ffffff', '#e8f6ff', '#d9b77c'], glow: ['#fffbe0', '#b9a4ff', '#ffe9a8'], sparkle: ['#ff8fb1', '#ffd34d', '#b57be0'], mud: ['#6b4a2a', '#8a6a3a', '#4a3a1a'] }[fx];
+    if (fx === 'bonk') { for (let i = 0; i < 5; i++) this.particles.push({ x: d.x + rand(-10, 10), y: d.y - 36, vx: rand(-30, 30), vy: rand(-50, -20), life: 1.2, glyph: '💫', size: 11 }); return; }
+    if (!C) return;
+    for (let i = 0; i < 40; i++) { const a = rand(0, 6.28), sp = rand(30, 140); this.particles.push({ x: x + rand(-10, 10), y: y + rand(-10, 10), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, life: rand(0.6, 1.4), color: C[i % 3], size: rand(1.5, 4), g: fx === 'smash' || fx === 'mud' ? 260 : -20 }); }
+    if (fx === 'fire' || fx === 'smash') for (let i = 0; i < 8; i++) this.particles.push({ x: x + rand(-14, 14), y: y - 10, vx: rand(-8, 8), vy: rand(-40, -20), life: rand(1.5, 2.5), color: 'rgba(90,80,70,0.5)', size: rand(4, 8) });
+    if (fx === 'smash') this.shake = 0.35;
+  }
+  burpFx(emo, hurt) {
+    const d = this.dragon, p = this.player;
+    for (let i = 0; i < 6; i++) this.particles.push({ x: d.x + d.facing * 10, y: d.y - 24, vx: (p.x - d.x) * rand(1.2, 2) + rand(-20, 20), vy: rand(-50, -10), life: 1, glyph: emo, size: rand(9, 14) });
+    if (hurt) for (let i = 0; i < 10; i++) this.particles.push({ x: p.x + rand(-8, 8), y: p.y - 30, vx: rand(-10, 10), vy: rand(-40, -15), life: rand(1, 2), color: 'rgba(70,60,50,0.55)', size: rand(3, 6) });
   }
   drawFishSpots(ctx, time) {
     for (const f of this.map.fishing || []) {
@@ -277,6 +321,7 @@ export class World {
       if (o.s === 'lamppost') light(o.x + o.w * 0.2, o.y - o.h * 0.55, 70, '255,170,70', 0.55 * k);
       if (o.s === 'brazier') light(o.x, o.y - o.h * 0.9, 60 + Math.sin(time * 9 + o.x) * 3, '255,150,50', 0.6 * k);
       if (o.door !== undefined) light(o.x, o.y - o.h * 0.3, o.w * 0.5, '255,180,90', 0.3 * k);
+      if (worldState(objKey(this.map.id, o, this.map.objects.indexOf(o))) === 'glowing') light(o.x, o.y - o.h * 0.5, 60, '190,170,255', 0.6 * k);
     }
     light(this.player.x, this.player.y - 20, 60, '255,220,160', 0.25 * k);
     if (this.map.fireflies) for (let i = 0; i < 26; i++) {

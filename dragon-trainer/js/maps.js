@@ -100,6 +100,7 @@ export const MAPS = {
       { id: 'gerta', name: 'Gerta', x: 236, y: 320, wander: 20, lines: ['Fresh food at the Market! Your dragon will thank you.', 'Bring me berries and fish, and I\'ll pay you fair coin.'] },
       { id: 'knut', name: 'Old Knut', x: 560, y: 800, wander: 30, lines: ['The fish bite best at dawn and dusk... and a glowing eel comes out at night!', 'Wait for the "!" then tap fast!'] },
       { id: 'freya', name: 'Ranger Freya', x: 90, y: 350, wander: 30, lines: ['Whisperwood opens to dragons one year and older.', 'Berry bushes grow back every couple of hours.'] },
+      { id: 'tailor', name: 'Sunniva the Tailor', x: 476, y: 332, wander: 14, lines: [] },
       { id: 'ylva', name: 'Ylva', x: 880, y: 330, wander: 40, lines: ['The Battle Arena opens for dragons 7 years and older!', 'Every dragon type is strong against some types and weak to others. Learn them all!'] },
     ],
   },

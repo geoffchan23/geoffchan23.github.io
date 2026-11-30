@@ -20,6 +20,7 @@ export async function preloadSprites() {
   }
   for (const d of ['front', 'side', 'back']) for (let i = 0; i < 4; i++) jobs.push(loadImage(`${BASE}player/levi-${d}-${i}.webp`).then(im => { IMG[`p:${d}${i}`] = im; }));
   for (const a of ['pig', 'sheep', 'chicken']) for (let i = 0; i < 4; i++) jobs.push(loadImage(`${BASE}world/${a}${i}.webp`).then(im => { IMG[`a:${a}${i}`] = im; }));
+  jobs.push(loadImage(`${BASE}world/pig_sit.webp`).then(im => { IMG['pigsit'] = im; }));
   for (const n of NPC_IDS) jobs.push(loadImage(`${BASE}world/npc_${n}.webp`).then(im => { IMG[`n:${n}`] = im; }));
   await Promise.all(jobs);
 }
@@ -158,3 +159,24 @@ export const drawChicken = drawAnimal('chicken', 17);
 
 // Legacy customisation options (kept so old saves load; the illustrated wardrobe replaces these)
 export const LOOK_OPTIONS = { skin: ['#f5d0b0'], hairStyle: ['short'], hairColor: ['#2b2420'], outfit: ['tunic'], outfitColor: ['#3b5fb0'], hat: ['none'] };
+
+// Truffles in her egg-warming pose: huge, round, sitting facing forward. (x,y) = bottom centre.
+export function drawPigSit(ctx, x, y, o = {}) {
+  const img = get('pigsit'); if (!img) return;
+  const h = o.h || 60, w = h * img.naturalWidth / img.naturalHeight, t = o.t || 0;
+  const squish = 1 + Math.sin(t * 2.2) * 0.03;
+  ctx.save(); ctx.translate(x, y); ctx.scale(1 / squish, squish); ctx.drawImage(img, -w / 2, -h, w, h); ctx.restore();
+}
+
+// Tinted copies of world sprites for the "changed today" states (burnt, frozen, pranked...).
+const TINTS = { burnt: [40, 30, 25, 0.72], smashed: [90, 65, 40, 0.45], frozen: [170, 225, 255, 0.5], pranked: [255, 120, 190, 0.45], muddy: [100, 72, 40, 0.6], grown: [90, 200, 90, 0.3], zapped: [255, 240, 120, 0.35], glowing: [200, 185, 255, 0.4], doused: [40, 70, 110, 0.35], blown: [210, 190, 140, 0.2] };
+const tintCache = new Map();
+export function tinted(img, kind) {
+  const key = img.src + '|' + kind; if (tintCache.has(key)) return tintCache.get(key);
+  const t = TINTS[kind] || [0, 0, 0, 0];
+  const c = document.createElement('canvas'); c.width = img.naturalWidth || img.width; c.height = img.naturalHeight || img.height;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; p[i] += (t[0] - p[i]) * t[3]; p[i + 1] += (t[1] - p[i + 1]) * t[3]; p[i + 2] += (t[2] - p[i + 2]) * t[3]; }
+  g.putImageData(d, 0, 0); tintCache.set(key, c); return c;
+}
