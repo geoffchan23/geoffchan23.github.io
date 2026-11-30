@@ -1,0 +1,9 @@
+<!doctype html><html><body style="margin:0"><canvas id="c"></canvas><script type="module">
+import { drawDragon } from '../js/art.js';
+const S = Number(new URLSearchParams(location.search).get('s') || 512);
+const c = document.getElementById('c'); c.width = c.height = S; const x = c.getContext('2d');
+const g = x.createRadialGradient(S/2, S*0.4, S*0.05, S/2, S/2, S*0.75); g.addColorStop(0, '#ffe9a8'); g.addColorStop(0.6, '#ff9a5a'); g.addColorStop(1, '#a8402a');
+x.fillStyle = g; x.fillRect(0, 0, S, S);
+drawDragon(x, S*0.5, S*0.86, { element: 'fire', stage: 'youngling', facing: 1, pose: 'happy', mood: 'happy', t: 0.3, scale: S/80 });
+document.title = 'done';
+</script></body></html>

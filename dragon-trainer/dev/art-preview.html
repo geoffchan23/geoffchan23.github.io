@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dragon Trainer Art Preview</title>
+<style>
+  body { margin: 0; background: #8fd16a; font-family: system-ui, sans-serif; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+import * as A from '../js/art.js';
+const q = new URLSearchParams(location.search);
+const S = parseFloat(q.get('scale') || '1');
+const only = q.get('only');
+const frozen = q.has('t') ? parseFloat(q.get('t')) : null;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const looks = [
+  { skin: A.LOOK_OPTIONS.skin[1], hairStyle: 'short', hairColor: A.LOOK_OPTIONS.hairColor[1], outfit: 'tunic', outfitColor: A.LOOK_OPTIONS.outfitColor[1], hat: 'horned' },
+  { skin: A.LOOK_OPTIONS.skin[0], hairStyle: 'braids', hairColor: A.LOOK_OPTIONS.hairColor[0], outfit: 'rider', outfitColor: A.LOOK_OPTIONS.outfitColor[0], hat: 'goggles' },
+  { skin: A.LOOK_OPTIONS.skin[4], hairStyle: 'curly', hairColor: A.LOOK_OPTIONS.hairColor[2], outfit: 'furvest', outfitColor: A.LOOK_OPTIONS.outfitColor[2], hat: 'flowers' },
+  { skin: A.LOOK_OPTIONS.skin[2], hairStyle: 'long', hairColor: A.LOOK_OPTIONS.hairColor[6], outfit: 'robe', outfitColor: A.LOOK_OPTIONS.outfitColor[3], hat: 'crown' },
+  { skin: A.LOOK_OPTIONS.skin[3], hairStyle: 'spiky', hairColor: A.LOOK_OPTIONS.hairColor[3], outfit: 'armor', outfitColor: A.LOOK_OPTIONS.outfitColor[0], hat: 'helmet' },
+  { skin: A.LOOK_OPTIONS.skin[5], hairStyle: 'bun', hairColor: A.LOOK_OPTIONS.hairColor[5], outfit: 'cape', outfitColor: A.LOOK_OPTIONS.outfitColor[5], hat: 'none' },
+  { skin: A.LOOK_OPTIONS.skin[1], hairStyle: 'short', hairColor: A.LOOK_OPTIONS.hairColor[4], outfit: 'tunic', outfitColor: A.LOOK_OPTIONS.outfitColor[7], hat: 'furhat', beard: true, apron: true },
+  { skin: A.LOOK_OPTIONS.skin[2], hairStyle: 'long', hairColor: A.LOOK_OPTIONS.hairColor[7], outfit: 'robe', outfitColor: A.LOOK_OPTIONS.outfitColor[6], hat: 'hood' },
+];
+
+// sections: { title, cw, ch, rows: [[cellFn, label], ...] per row }
+const sections = [];
+sections.push({ key: 'dragons', title: 'Dragons — element × stage (idle)', cw: 140, ch: 125,
+  rows: A.ELEMENTS.map(el => A.STAGES.map(st => [(c, x, y, t) => A.drawDragon(c, x, y, { element: el, stage: st, t, scale: S }), el + ' ' + st])) });
+sections.push({ key: 'shiny', title: 'Shiny variants', cw: 140, ch: 125,
+  rows: [A.ELEMENTS.flatMap(el => [['youngling'], ['adult']].map(([st]) => [(c, x, y, t) => A.drawDragon(c, x, y, { element: el, stage: st, shiny: true, t, scale: S }), 'shiny ' + el + ' ' + st]))] });
+const poses = ['idle', 'walk', 'sleep', 'eat', 'happy', 'attack', 'hurt', 'fly'];
+sections.push({ key: 'poses', title: 'Poses (teen) / moods', cw: 140, ch: 130,
+  rows: [
+    poses.map((p, i) => [(c, x, y, t) => A.drawDragon(c, x, y, { element: A.ELEMENTS[i % 4], stage: 'teen', pose: p, t, scale: S }), p]),
+    poses.map((p, i) => [(c, x, y, t) => A.drawDragon(c, x, y, { element: A.ELEMENTS[(i + 1) % 4], stage: 'hatchling', pose: p, t, scale: S, facing: -1 }), 'hatch ' + p + ' L']),
+    ['neutral', 'happy', 'sad', 'sick'].flatMap(m => [
+      [(c, x, y, t) => A.drawDragon(c, x, y, { element: 'water', stage: 'youngling', mood: m, t, scale: S }), 'young ' + m],
+      [(c, x, y, t) => A.drawDragon(c, x, y, { element: 'fire', stage: 'adult', mood: m, t, scale: S }), 'adult ' + m],
+    ]),
+  ] });
+sections.push({ key: 'eggs', title: 'Eggs (progress 0 / 0.6 / 0.9, glow+wobble)', cw: 95, ch: 85,
+  rows: [A.ELEMENTS.flatMap(el => [0, 0.6, 0.9].map(p => [(c, x, y, t) => A.drawEgg(c, x, y, { element: el, progress: p, t, scale: S, wobble: p > 0.8 ? 1 : 0, glow: p === 0.9 }), el + ' ' + p])),
+         A.ELEMENTS.map(el => [(c, x, y, t) => A.drawEgg(c, x, y, { element: el, shiny: true, progress: 0.75, t, scale: S }), 'shiny ' + el])] });
+sections.push({ key: 'players', title: 'Players / villagers (down, up, left, right)', cw: 70, ch: 75,
+  rows: [0, 1].map(r => looks.slice(r * 4, r * 4 + 4).flatMap((lk, i) => ['down', 'up', 'left', 'right'].map(d => [(c, x, y, t) => A.drawPlayer(c, x, y, lk, { dir: d, t, scale: S, walking: (i % 2 === 1) }), d]))) });
+sections.push({ key: 'animals', title: 'Village animals', cw: 90, ch: 70,
+  rows: [[
+    [(c, x, y, t) => A.drawPig(c, x, y, { t, scale: S }), 'pig'],
+    [(c, x, y, t) => A.drawPig(c, x, y, { t, scale: S, walking: true, facing: -1 }), 'pig walk'],
+    [(c, x, y, t) => { A.drawEgg(c, x, y, { element: 'fire', t, scale: S * 0.8, glow: true }); A.drawPig(c, x, y + 2 * S, { t, scale: S, sitting: true }); }, 'pig sitting'],
+    [(c, x, y, t) => A.drawSheep(c, x, y, { t, scale: S }), 'sheep'],
+    [(c, x, y, t) => A.drawSheep(c, x, y, { t, scale: S, walking: true, facing: -1 }), 'sheep walk'],
+    [(c, x, y, t) => A.drawChicken(c, x, y, { t, scale: S }), 'chicken'],
+    [(c, x, y, t) => A.drawChicken(c, x, y, { t, scale: S, walking: true, facing: -1 }), 'chicken walk'],
+  ]] });
+
+const act = only ? sections.filter(s => only.split(',').includes(s.key)) : sections;
+let W = 0, H = 10;
+for (const s of act) { s.y = H + 22; const cols = Math.max(...s.rows.map(r => r.length)); W = Math.max(W, cols * s.cw * S + 20); H = s.y + s.rows.length * s.ch * S + 8; }
+const dpr = window.devicePixelRatio || 1;
+cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+
+function frame(now) {
+  const t = frozen !== null ? frozen : now / 1000;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#8fd16a';
+  ctx.fillRect(0, 0, W, H);
+  for (const s of act) {
+    ctx.fillStyle = '#24481a'; ctx.font = 'bold 14px system-ui'; ctx.fillText(s.title, 10, s.y - 6);
+    s.rows.forEach((row, ri) => row.forEach(([fn, label], ci) => {
+      const cx = 10 + ci * s.cw * S, cy = s.y + ri * s.ch * S;
+      ctx.fillStyle = (ri + ci) % 2 ? '#94d56e' : '#89cc63';
+      ctx.fillRect(cx, cy, s.cw * S, s.ch * S);
+      fn(ctx, cx + s.cw * S / 2, cy + s.ch * S - 16 * S, t);
+      ctx.fillStyle = '#2d5a20'; ctx.font = '10px system-ui'; ctx.fillText(label, cx + 3, cy + s.ch * S - 3);
+    }));
+  }
+  if (frozen === null) requestAnimationFrame(frame); else window.__done = true;
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
