@@ -80,19 +80,21 @@ export function drawMap(ctx, map, view, actors, opts = {}) {
   const { x: vx, y: vy, w: vw, h: vh } = view;
   ctx.drawImage(map.groundImg, 0, 0, map.w, map.h);
   const items = [];
-  for (const o of map.objects) {
-    if (o.x + o.w / 2 < vx - 20 || o.x - o.w / 2 > vx + vw + 20 || o.y < vy - 20 || o.y - o.h > vy + vh + 20) continue;
-    if (o.z === 'ground') { drawObj(ctx, o, opts); continue; }
-    items.push({ y: o.y, o });
-  }
+  map.objects.forEach((o, i) => {
+    if (o.x + o.w / 2 < vx - 20 || o.x - o.w / 2 > vx + vw + 20 || o.y < vy - 20 || o.y - o.h > vy + vh + 20) return;
+    if (o.z === 'ground') { drawObj(ctx, o, opts, i); return; }
+    items.push({ y: o.y, o, i });
+  });
   for (const a of actors) items.push(a);
   items.sort((a, b) => a.y - b.y);
-  for (const it of items) { if (it.o) drawObj(ctx, it.o, opts); else it.draw(ctx); }
+  for (const it of items) { if (it.o) drawObj(ctx, it.o, opts, it.i); else it.draw(ctx); }
   if (opts.debug) drawDebug(ctx, map);
 }
-function drawObj(ctx, o, opts) {
-  const img = (opts.swap && opts.swap(o)) || o.img;
-  ctx.drawImage(img, o.x - o.w / 2, o.y - o.h, o.w, o.h);
+function drawObj(ctx, o, opts, i) {
+  const r = opts.swap && opts.swap(o, i); let img = o.img, sy = 1;
+  if (r && r.img) { img = r.img; sy = r.sy ?? 1; } else if (r) img = r;
+  const h = o.h * sy;
+  ctx.drawImage(img, o.x - o.w / 2, o.y - h, o.w, h);
 }
 export function drawDebug(ctx, map) {
   ctx.save();

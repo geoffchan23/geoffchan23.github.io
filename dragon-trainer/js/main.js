@@ -2,12 +2,14 @@
 import * as ST from './state.js';
 import { S, now, hatched, ageDays, stage, level, mood, isUnlocked, hasUpgrade, addCoins, spend, addItem, hasItem, questProgress, addBond, addXp, save, saveSoon } from './state.js';
 import { ITEMS, MOVES, UPGRADES, WARDROBE, LEAGUES, UNLOCKS, ELEMENT_INFO, STAGE_TABLE, MARKET_STOCK, EGG_SECONDS, LIFESPAN_DAYS, DAY_MS, HOUR_MS, MIN_MS, STREAK_REWARDS, TIPS, HOARD_TAP_DAILY } from './data.js';
-import { drawDragon, drawEgg, drawPlayer, drawPig, drawNPC, preloadSprites, ELEMENTS, dragonSize } from './sprites.js';
+import { drawDragon, drawEgg, drawPlayer, drawPig, drawPigSit, drawNPC, preloadSprites, ELEMENTS, dragonSize } from './sprites.js';
 import { World, MAPS } from './world.js';
 import { weakTo, STARTER_MOVES } from './data.js';
 import { Battle } from './battle.js';
 import { Fishing, Training, Mining, Hatching, DRILLS } from './minigames.js';
 import { initInput, input } from './input.js';
+import { canPoke, lookOption, dragonOptions, useDragon, objKey } from './interact.js';
+import { npcLine } from './npcs.js';
 import { loadImage, BASE } from './mapcore.js';
 const BG = {}; const peekBg = k => BG[k];
 export function loadBackgrounds() { return Promise.all(['home', 'arena', 'fishing', 'training', 'mine'].map(k => loadImage(`${BASE}bg/${k}.webp`).then(i => { BG[k] = i; }))); }
@@ -40,8 +42,13 @@ function resize() {
 }
 
 // ---------------------------------------------------------------- UI helpers
+const recentToasts = new Map();
 game.toast = (msg, ms = 2600) => {
-  const t = h(`<div class="toast">${msg}</div>`); $('#toasts').appendChild(t);
+  const nowMs = performance.now();
+  if (recentToasts.has(msg) && nowMs - recentToasts.get(msg) < ms + 800) return; // same message already showing
+  recentToasts.set(msg, nowMs);
+  const box = $('#toasts'); while (box.children.length >= 3) box.firstChild.remove();
+  const t = h(`<div class="toast">${msg}</div>`); box.appendChild(t);
   setTimeout(() => t.classList.add('out'), ms); setTimeout(() => t.remove(), ms + 400);
 };
 let speechTimer = 0;
@@ -49,7 +56,12 @@ game.say = (name, line, npc) => {
   const box = $('#speech'); box.classList.add('show');
   $('.sp-name', box).textContent = name; $('.sp-text', box).textContent = line;
   const cv = $('canvas', box); const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 60, 60);
-  if (npc === 'pig') drawPig(c, 30, 52, { scale: 1.3 }); else if (npc) drawNPC(c, npc, 30, 58, { scale: 1.1 });
+  let has = true;
+  if (npc === 'pig') drawPig(c, 30, 52, { scale: 1.3 });
+  else if (npc) drawNPC(c, npc, 30, 58, { scale: 1.1 });
+  else if (S && S.dragon && hatched() && name === S.dragon.name) { const sz = dragonSize(S.dragon.element, stage().id, 1); drawDragon(c, 30, 56, { element: S.dragon.element, shiny: S.dragon.shiny, stage: stage().id, pose: 'happy', mood: 'happy', t: 0.2, scale: Math.min(52 / sz.w, 50 / sz.h), shadow: false }); }
+  else has = false;
+  cv.style.display = has ? '' : 'none';
   sfx.blip(); clearTimeout(speechTimer); speechTimer = setTimeout(() => box.classList.remove('show'), 4200);
 };
 function closeSpeech() { $('#speech').classList.remove('show'); }
@@ -110,6 +122,7 @@ function portrait(canvas, opts) {
 function updateHUD() {
   if (!S) return;
   $('#hud-coins b').textContent = S.player.coins.toLocaleString();
+  const ql = questLine(); const qe = $('#hud-quest'); qe.textContent = ql; qe.style.display = ql && (game.scene === 'world' || game.scene === 'home') ? '' : 'none';
   const d = S.dragon;
   const chip = $('#hud-dragon');
   if (!d) { chip.style.display = 'none'; return; }
@@ -170,7 +183,8 @@ function goOutside() {
     showAreaName('Emberhold Village');
     if (!S.seen.tutorial.outside) {
       S.seen.tutorial.outside = true;
-      setTimeout(() => game.say('Chief Halvard', hatched() ? `Welcome outside! Your dragon will follow you everywhere. Visit the Market to buy food!` : `While your egg warms up, explore Emberhold! Truffles the pig in the pen next door loves sitting on eggs...`, 'chief'), 700);
+      if (!hatched() && !S.story.gloves) S.story.gloves = 1;
+      setTimeout(() => game.say('Chief Halvard', hatched() ? `Welcome outside! Your dragon will follow you everywhere. Visit the Market to buy food!` : `Two jobs while your egg warms up! 1) Ask Truffles the pig (in the pen right here) to sit on your egg. 2) Baby dragons BURP FIRE! Get fire-proof gloves from Sunniva the Tailor.`, 'chief'), 700);
     }
   });
 }
@@ -208,7 +222,7 @@ class Home {
       if (!hatched()) {
         this.wob = 1; sfx.tap();
         const e = d.egg; e.tapBonus = e.tapBonus || 0;
-        if (e.tapBonus < 180) { e.tapBonus += 1; e.progress = Math.min(EGG_SECONDS, e.progress + 1); }
+        if (e.tapBonus < 45) { e.tapBonus += 1; e.progress = Math.min(EGG_SECONDS, e.progress + 1); }
         this.heart(dp.x + rand(-20, 20), dp.y - 50 * sc, pick(['💕', '✨', '💛']));
         return;
       }
@@ -270,7 +284,7 @@ class Home {
         if (d.egg.lamp) this.drawLamp(ctx, dp.x, dp.y, sc);
         const pigOn = d.egg.pigUntil > now();
         drawEgg(ctx, dp.x, dp.y, { element: d.element, shiny: d.shiny, progress: d.egg.progress / EGG_SECONDS, t, wobble: (d.egg.progress / EGG_SECONDS > 0.8 ? 0.4 : 0.08) + this.wob, scale: sc * 0.9, glow: d.egg.lamp });
-        if (pigOn) drawPig(ctx, dp.x, dp.y - 30 * sc * 0.9, { t, scale: sc * 0.8, sitting: true, facing: 1 });
+        if (pigOn) { const eh = 46 * sc * 0.9; drawPigSit(ctx, dp.x, dp.y - eh * 0.42, { h: eh * 1.55, t }); ctx.font = `700 ${Math.round(13 * sc / 1.6)}px Fredoka`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#4a2f1a'; ctx.fillStyle = '#ffe9a8'; const lbl = '🐷 Truffles is keeping your egg warm!'; ctx.strokeText(lbl, dp.x, dp.y - eh * 2.15); ctx.fillText(lbl, dp.x, dp.y - eh * 2.15); }
       } else {
         let pose = 'idle';
         if (d.asleep) pose = 'sleep';
@@ -342,9 +356,12 @@ class Home {
     ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = `600 ${Math.max(10, 10 * s)}px Fredoka`; ctx.fillText(full >= 1 ? 'Full! Tap to collect' : 'Dragon Hoard (tap!)', x, y + 10 * s + 34);
   }
   drawLamp(ctx, x, y, sc) {
-    const s = sc / 1.4, ly = y - 110 * s;
-    ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ly - 14 * s); ctx.stroke();
-    const g = ctx.createRadialGradient(x, ly, 4, x, y - 20 * s, 110 * s); g.addColorStop(0, 'rgba(255,190,90,0.55)'); g.addColorStop(1, 'rgba(255,170,60,0)');
+    // standing heat lamp beside the nest, arm reaching over the egg
+    const s = sc / 1.4, px = x + 95 * s, ly = y - 100 * s;
+    ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 5 * s; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(px, y + 6 * s); ctx.lineTo(px, ly - 14 * s); ctx.quadraticCurveTo(px, ly - 28 * s, x + 20 * s, ly - 22 * s); ctx.lineTo(x, ly - 16 * s); ctx.stroke();
+    ctx.fillStyle = '#3a2a1a'; ctx.beginPath(); ctx.ellipse(px, y + 6 * s, 16 * s, 5 * s, 0, 0, 7); ctx.fill();
+    const g = ctx.createRadialGradient(x, ly, 4, x, y - 20 * s, 110 * s); g.addColorStop(0, 'rgba(255,190,90,0.5)'); g.addColorStop(1, 'rgba(255,170,60,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 14 * s, ly); ctx.lineTo(x - 80 * s, y + 10 * s); ctx.lineTo(x + 80 * s, y + 10 * s); ctx.lineTo(x + 14 * s, ly); ctx.fill();
     ctx.fillStyle = '#5e4330'; ctx.beginPath(); ctx.moveTo(x - 18 * s, ly); ctx.lineTo(x - 8 * s, ly - 16 * s); ctx.lineTo(x + 8 * s, ly - 16 * s); ctx.lineTo(x + 18 * s, ly); ctx.fill();
     ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.ellipse(x, ly + 1, 9 * s, 4 * s, 0, 0, 7); ctx.fill();
@@ -369,12 +386,13 @@ function renderHomeActions() {
   };
   const t = now();
   if (!hatched()) {
-    const e = d.egg;
-    btn('🤲', 'Rock', eggRock, { disabled: e.rockReadyAt > t, sub: e.rockReadyAt > t ? fmtTime(e.rockReadyAt - t) : '+30s' });
-    btn('🎵', 'Sing', eggSing, { disabled: e.singReadyAt > t, sub: e.singReadyAt > t ? fmtTime(e.singReadyAt - t) : '+90s' });
+    const e = d.egg, R = ST.ready;
+    btn('🤲', 'Rock', eggRock, { disabled: !R(e.rockReadyAt), sub: !R(e.rockReadyAt) ? fmtTime(e.rockReadyAt - t) : '+15s' });
+    btn('🎵', 'Sing', eggSing, { disabled: !R(e.singReadyAt), sub: !R(e.singReadyAt) ? fmtTime(e.singReadyAt - t) : '+30s' });
     btn('💡', e.lamp ? 'Lamp On' : 'Heat Lamp', eggLamp, { disabled: e.lamp, sub: e.lamp ? '1.5× speed' : '30 🪙' });
-    btn('🪨', 'Stones', eggStones, { disabled: e.stonesUsed >= 3, sub: `${S.inventory.stones || 0} owned` });
-    btn('🐷', 'Truffles', () => game.toast(e.pigUntil > t ? `🐷 Truffles is sitting on your egg! ${fmtTime(e.pigUntil - t)} left.` : e.pigReadyAt > t ? `🐷 Truffles is napping in her pen. Ready in ${fmtTime(e.pigReadyAt - t)}.` : '🐷 Go outside and ask Truffles (in the pen next door) to sit on your egg!'), { sub: e.pigUntil > t ? 'Sitting!' : 'Outside' });
+    btn('🪨', 'Stones', eggStones, { disabled: e.stonesUsed >= 2, sub: `${S.inventory.stones || 0} owned` });
+    const pigOn = e.pigUntil > t, pigReady = R(e.pigReadyAt);
+    btn('🐷', pigOn ? 'Truffles' : 'Get Truffles!', () => game.toast(pigOn ? `🐷 Truffles is sitting on your egg! ${fmtTime(e.pigUntil - t)} left.` : !pigReady ? `🐷 Truffles is napping in her pen. Ready in ${fmtTime(e.pigReadyAt - t)}.` : '🐷 Go OUTSIDE: Truffles is in the pig pen right next to your house. Walk up to her and press A!'), { sub: pigOn ? 'Sitting!' : pigReady ? '1.5× faster!' : 'Napping', cls: pigOn || !pigReady ? '' : 'pulse' });
   } else {
     btn('🍖', 'Feed', openFeed, { disabled: d.asleep });
     btn('⚽', 'Play', doPlay, { disabled: d.asleep });
@@ -385,14 +403,14 @@ function renderHomeActions() {
   btn('🚪', 'Outside', goOutside, { cls: 'go' });
 }
 function eggRock() {
-  const e = S.dragon.egg; if (e.rockReadyAt > now()) return;
-  e.progress = Math.min(EGG_SECONDS, e.progress + 30); e.rockReadyAt = now() + 60000;
+  const e = S.dragon.egg; if (!ST.ready(e.rockReadyAt)) return;
+  e.progress = Math.min(EGG_SECONDS, e.progress + 15); e.rockReadyAt = now() + 30000;
   game.home.wob = 2; sfx.tap(); game.home.heart(game.home.nest.x, game.home.nest.y - 80, '✨');
   game.toast('🤲 You gently rock the egg. It wiggles happily!'); save(); renderHomeActions();
 }
 function eggSing() {
-  const e = S.dragon.egg; if (e.singReadyAt > now()) return;
-  e.progress = Math.min(EGG_SECONDS, e.progress + 90); e.singReadyAt = now() + 5 * MIN_MS;
+  const e = S.dragon.egg; if (!ST.ready(e.singReadyAt)) return;
+  e.progress = Math.min(EGG_SECONDS, e.progress + 30); e.singReadyAt = now() + 90000;
   sfx.lullaby(); game.home.heart(game.home.nest.x, game.home.nest.y - 80, '🎵'); game.home.heart(game.home.nest.x, game.home.nest.y - 90, '🎶');
   game.toast('🎵 You sing a dragon lullaby. Something inside the egg is listening...'); save(); renderHomeActions();
 }
@@ -404,9 +422,9 @@ function eggLamp() {
 function eggStones() {
   const e = S.dragon.egg;
   if (!hasItem('stones')) { game.toast('🪨 Buy Warm Stones at the Market (12 coins).'); return; }
-  if (e.stonesUsed >= 3) return;
-  addItem('stones', -1); e.stonesUsed++; e.progress = Math.min(EGG_SECONDS, e.progress + 300);
-  sfx.buy(); game.toast('🪨 Toasty! The warm stones make the egg glow. (−5 minutes)'); save(); renderHomeActions();
+  if (e.stonesUsed >= 2) return;
+  addItem('stones', -1); e.stonesUsed++; e.progress = Math.min(EGG_SECONDS, e.progress + 60);
+  sfx.buy(); game.toast('🪨 Toasty! The warm stones make the egg glow. (−1 minute)'); save(); renderHomeActions();
 }
 
 function petDragon() {
@@ -414,6 +432,7 @@ function petDragon() {
   sfx.pet();
   if (game.home.petCd > 0) return; game.home.petCd = 0.8;
   d.needs.fun = Math.min(100, d.needs.fun + 3); addBond(1); questProgress('pet'); saveSoon(); updateHUD();
+  if (ageDays() < 4 && Math.random() < 0.18) setTimeout(dragonBurp, 500);
 }
 game.petDragon = petDragon;
 
@@ -482,9 +501,72 @@ game.action = (id, obj) => {
     case 'pig': pigAction(); break;
     case 'forage': forage(obj); break;
     case 'mine': mine(obj); break;
-    case 'hermit': game.say('Mossbeard', pick(['Welcome to my stump! Mind the mushrooms.', 'The pond fish are shy. Be patient.', 'I once raised a dragon as big as a longship...']), 'hermit'); break;
+    case 'hermit': game.say('Mossbeard', npcLine('hermit'), 'hermit'); break;
+    case 'poke': poke(obj); break;
   }
 };
+// ---------------------------------------------------------------- talking to villagers (+ story quests)
+const FISH_IDS = ['fish', 'minnow', 'herring', 'salmon', 'eel', 'goldcarp'];
+function fishCount() { return FISH_IDS.reduce((n, id) => n + (S.inventory[id] || 0), 0); }
+game.talk = n => {
+  const g = S.story;
+  if (n.id === 'chief' && !g.gloves) { g.gloves = 1; save(); return game.say(n.name, 'Listen, little trainer: baby dragons BURP FIRE when they\'re excited! Ask Sunniva the Tailor for fire-proof gloves. She\'s outside her shop by the plaza.', n.id); }
+  if (n.id === 'tailor' && g.gloves && g.gloves < 3) {
+    if (g.gloves === 1) { g.gloves = 2; save(); return game.say(n.name, 'Fire-proof gloves? Smart! I line them with fish scales. Bring me 2 fish from the docks and I\'ll sew them right up!', n.id); }
+    if (fishCount() >= 2) {
+      let need = 2; for (const id of FISH_IDS) while (need && (S.inventory[id] || 0) > 0) { addItem(id, -1); need--; }
+      g.gloves = 3; S.player.gloves = true; addCoins(20); save(); updateHUD();
+      return celebrate({ title: 'Fire-Proof Gloves!', icon: '🧤', text: 'Sunniva stitches you a pair of shiny fish-scale gloves. Now when your baby dragon burps fire, your fingers stay safe! (+20 coins for being prepared)' });
+    }
+    return game.say(n.name, `Still need ${2 - fishCount()} more fish! Old Knut fishes at the end of the dock. Press A at the fishing spot!`, n.id);
+  }
+  game.say(n.name, npcLine(n.id, n.lines || []), n.id);
+};
+export function questLine() {
+  const g = S.story;
+  if (g.gloves === 1) return '🧤 Find Sunniva the Tailor near the plaza';
+  if (g.gloves === 2) return `🧤 Bring Sunniva 2 fish (${Math.min(2, fishCount())}/2)`;
+  return '';
+}
+game.questTarget = id => (id === 'chief' && !S.story.gloves) || (id === 'tailor' && (S.story.gloves === 1 || (S.story.gloves === 2 && fishCount() >= 2)));
+
+// ---------------------------------------------------------------- poke anything
+function poke(o) {
+  const key = objKey(game.world.map.id, o, game.world.map.objects.indexOf(o));
+  const look = lookOption(o), dopts = dragonOptions(o);
+  const runLook = () => { const r = look.run(key); if (r) { game.say(r.who, r.text); if (r.coins) coinFly(r.coins); } updateHUD(); };
+  const runDragon = opt => {
+    const r = useDragon(o, key, opt);
+    game.world.dragonFx(o, r.fx); game.say(r.who, r.text);
+    if (r.fx && r.fx !== 'bonk') { const lv = addXp(3); if (lv) onLevelUp(); }
+    updateHUD(); save();
+  };
+  if (!dopts.length) return look ? runLook() : null;
+  const body = h(`<div class="poke-menu"></div>`);
+  const p = openPanel({ title: 'What do you want to do?', icon: '❔', body });
+  const add = (label, fn, cls = '') => { const b = h(`<button class="btn big wide ${cls}">${label}</button>`); b.onclick = () => { p.close(); fn(); }; body.appendChild(b); };
+  if (look) add(look.label, runLook);
+  for (const opt of dopts) add(opt.label, () => runDragon(opt), 'primary');
+}
+
+// ---------------------------------------------------------------- baby dragon burps
+const BURPS = { fire: ['🔥', 'FWOOMP! A ball of fire'], water: ['💦', 'HIC-SPLOOSH! A jet of water'], nature: ['🍃', 'PFFT! A blast of leaves'], storm: ['⚡', 'BZZZT! A crackle of lightning'], frost: ['❄️', 'BRRRP! A puff of frost'], stone: ['🪨', 'HUP! A spray of pebbles'], cloud: ['💨', 'POOF! A gust of wind'], moth: ['✨', 'HIC! A cloud of moon dust'], pixie: ['🌸', 'TEE-HEE! A burst of glitter'], swamp: ['🟤', 'BLORP! A glob of mud'] };
+game.burp = () => dragonBurp();
+function dragonBurp() {
+  const d = S.dragon; if (!d || !hatched() || d.asleep || ageDays() >= 4) return;
+  const [emo, what] = BURPS[d.element] || BURPS.fire;
+  if (game.scene === 'world') game.world.burpFx(emo, !S.player.gloves); else if (game.scene === 'home') game.home.heart(game.home.nest.x + 40, game.home.nest.y - 120, emo);
+  sfx.roar();
+  if (S.player.gloves) { addBond(1); game.toast(`${emo} ${what} shoots out of ${d.name}'s mouth! Your fire-proof gloves block it. Good catch! 🧤`, 3200); }
+  else {
+    const food = Object.keys(S.inventory).find(id => ITEMS[id]?.type === 'food' && S.inventory[id] > 0);
+    if (food && Math.random() < 0.5) { addItem(food, -1); game.toast(`${emo} ${what} hits your bag! Your ${ITEMS[food].name} is ruined. (Fire-proof gloves would have helped...)`, 3800); }
+    else { const n = Math.min(S.player.coins, 3); addCoins(-n); game.toast(`${emo} ${what} hits your hands! OUCH! You drop ${n} coins. (Sunniva the Tailor makes fire-proof gloves!)`, 3800); }
+    updateHUD();
+  }
+  save();
+}
+
 game.pickup = (kind, m) => {
   if (kind === 'mushroom') { addItem('mushroom', 1); questProgress('forage'); game.world.sparkle(m.x, m.y - 10, 8, '#ff6b5a'); game.toast('🍄 You found a Mushroom!'); sfx.coin(); }
   else {
@@ -500,10 +582,10 @@ function pigAction() {
   if (d && !hatched()) {
     const e = d.egg;
     if (e.pigUntil > t) { game.toast(`🐷 Truffles is already at home keeping your egg warm! (${fmtTime(e.pigUntil - t)} left)`); return; }
-    if (e.pigReadyAt > t) { game.say('Truffles', `Oink... zzz... (Truffles is napping. Ask again in ${fmtTime(e.pigReadyAt - t)}.)`, 'pig'); return; }
-    e.pigUntil = t + 15 * MIN_MS; e.pigReadyAt = t + 35 * MIN_MS; save();
-    sfx.happy(); game.world.hearts(500, 610, 4, '💕');
-    game.say('Truffles', 'OINK! 🐷 (Truffles trots home to sit on your egg. Hatching is 1.5× faster for 15 minutes!)', 'pig');
+    if (!ST.ready(e.pigReadyAt)) { game.say('Truffles', `Oink... zzz... (Truffles is napping. Ask again in ${fmtTime(e.pigReadyAt - t)}.)`, 'pig'); return; }
+    e.pigUntil = t + 3 * MIN_MS; e.pigReadyAt = t + 6 * MIN_MS; save();
+    sfx.happy(); game.world.hearts(500, 610, 6, '💕');
+    game.say('Truffles', 'OINK OINK! 🐷 Truffles trots to your house and plops her big round bottom right on top of your egg. Hatching is 1.5× faster for 3 minutes! Go home and see!', 'pig');
     return;
   }
   sfx.pet(); game.world.hearts(game.world.player.x, game.world.player.y - 40, 4, '💕');
@@ -515,7 +597,7 @@ function pigAction() {
 
 function forage(o) {
   const f = S.forage; const t = now();
-  if ((f.bushes[o.id] || 0) > t) { game.toast(`🫐 No berries yet. They'll grow back in ${fmtTime(f.bushes[o.id] - t)}.`); return; }
+  if (!ST.ready(f.bushes[o.id])) { game.toast(`🫐 No berries yet. They'll grow back in ${fmtTime(f.bushes[o.id] - t)}.`); return; }
   const n = Math.floor(rand(2, 5));
   addItem('berry', n); questProgress('forage', n);
   f.bushes[o.id] = t + 2 * HOUR_MS;
@@ -526,7 +608,7 @@ function forage(o) {
 }
 function mine(o) {
   const f = S.forage, k = ST.dateKey();
-  if (f.rocks[o.id] === k) { game.toast('⛏️ This rock is all mined out. Gems sparkle again tomorrow!'); return; }
+  if (f.rocks[o.id] === k && !ST.FAST()) { game.toast('⛏️ This rock is all mined out. Gems sparkle again tomorrow!'); return; }
   startSub(new Mining(game, subDragon(), res => {
     endSub();
     if (res?.item) { f.rocks[o.id] = k; addItem(res.item, 1); S.collection.gems[res.item] = (S.collection.gems[res.item] || 0) + 1; S.stats.gemsMined++; questProgress('mine'); if (hatched()) addXp(6); save(); game.toast(`💎 ${ITEMS[res.item].name} added to your bag! Sell it at the Market.`); }
@@ -955,14 +1037,17 @@ function bagJournal(el) {
   el.appendChild(h(`<div class="journal"><b>🌟 Hall of Legends</b>${S.legends.length ? S.legends.map(l => `<p>${ELEMENT_INFO[l.element].icon} <b>${l.name}</b>${l.shiny ? ' ✨' : ''} · Level ${l.level} · ${l.wins} wins · ${l.badges.length} badges</p>`).join('') : '<p class="hint">Dragons who live a full 30-year life become Legends and are remembered here forever.</p>'}</div>`));
   el.appendChild(h(`<p class="hint">Trainer stats: 🐟 ${S.stats.fishCaught} fish · 💎 ${S.stats.gemsMined} gems · 🪙 ${S.stats.coinsEarned.toLocaleString()} coins earned · ⚔️ ${S.stats.battlesWon} wins</p>`));
 }
+let secretTaps = 0;
+function applyJoySide() { document.body.classList.toggle('joy-right', S.settings.joySide === 'right'); }
 function bagSettings(el) {
   el.appendChild(h(`<div class="settings">
     <button class="btn wide" data-a="sound">${S.settings.muted ? '🔇 Sound: Off' : '🔊 Sound: On'}</button>
+    <button class="btn wide" data-a="joy">🕹️ Joystick on the: ${S.settings.joySide === 'right' ? 'RIGHT' : 'LEFT'} (tap to switch)</button>
     <button class="btn wide" data-a="export">💾 Copy save code (backup / move device)</button>
     <button class="btn wide" data-a="import">📥 Load a save code</button>
     <button class="btn wide danger" data-a="reset">🗑️ Start over</button>
-    <p class="hint">Trainer ID: ${S.id.slice(0, 8)} · Your game saves automatically on this device and works offline. Add it to your Home Screen to play like an app!</p>
-    ${ST.DEV ? `<div class="dev"><b>Parent / dev tools</b><div class="row"><button class="btn sm" data-a="h1">+1 hour</button><button class="btn sm" data-a="d1">+1 day</button><button class="btn sm" data-a="d7">+7 days</button><button class="btn sm" data-a="coins">+1000 coins</button><button class="btn sm" data-a="hatch">Hatch now</button><button class="btn sm" data-a="energy">Refill needs</button></div></div>` : ''}
+    <p class="hint"><span data-a="secret">Trainer ID: ${S.id.slice(0, 8)}</span> · Your game saves automatically on this device and works offline. Add it to your Home Screen to play like an app!</p>
+    ${ST.devUnlocked() ? `<div class="dev"><b>Parent / test tools</b><label class="fast"><input type="checkbox" data-a="fast" ${ST.FAST() ? 'checked' : ''}> ⚡ Instant timers (eggs hatch, cooldowns &amp; regrowth finish immediately)</label><div class="row"><button class="btn sm" data-a="h1">+1 hour</button><button class="btn sm" data-a="d1">+1 day</button><button class="btn sm" data-a="d7">+7 days</button><button class="btn sm" data-a="coins">+1000 coins</button><button class="btn sm" data-a="hatch">Hatch now</button><button class="btn sm" data-a="energy">Refill needs</button></div></div>` : ''}
   </div>`));
   el.onclick = async e => {
     const a = e.target.dataset.a; if (!a) return;
@@ -975,6 +1060,9 @@ function bagSettings(el) {
     if (a === 'd7') { ST.devSkip(7 * DAY_MS); ST.tick(0, false); game.toast('+7 days'); }
     if (a === 'coins') { addCoins(1000); updateHUD(); }
     if (a === 'hatch' && S.dragon && !hatched()) { S.dragon.egg.progress = EGG_SECONDS; closeAllPanels(); if (game.scene !== 'home') goHome(); }
+    if (a === 'joy') { S.settings.joySide = S.settings.joySide === 'right' ? 'left' : 'right'; applyJoySide(); e.target.textContent = `🕹️ Joystick on the: ${S.settings.joySide === 'right' ? 'RIGHT' : 'LEFT'} (tap to switch)`; }
+    if (a === 'secret') { secretTaps = (secretTaps || 0) + 1; if (secretTaps >= 5) { ST.unlockDev(); game.toast('🛠️ Parent tools unlocked!'); closeAllPanels(); openBag('settings'); } }
+    if (a === 'fast') { ST.setFast(e.target.checked); game.toast(e.target.checked ? '⚡ Instant timers ON' : 'Instant timers off'); if (game.scene === 'home') renderHomeActions(); }
     if (a === 'energy' && hatched()) { Object.assign(S.dragon.needs, { hunger: 100, fun: 100, energy: 100, clean: 100 }); S.dragon.sick = false; }
     save(); updateHUD();
   };
@@ -1080,7 +1168,7 @@ function chooseEgg(heirloom) {
 function startPlay(fresh) {
   game.world = game.world || new World(game);
   game.home = game.home || new Home();
-  setMuted(S.settings.muted);
+  setMuted(S.settings.muted); applyJoySide();
   setScene('home'); game.home.enter(); playMusic('home'); updateHUD();
   if (fresh) {
     setTimeout(() => celebrate({ title: 'Your very own egg!', icon: '🥚', text: `It will hatch in about <b>1 hour</b>. You can make it hatch faster: tap it, rock it, sing to it, buy a heat lamp, or ask Truffles the pig to sit on it! While you wait, go <b>Outside</b> and explore Emberhold.`, button: 'Got it!' }), 500);
@@ -1155,6 +1243,7 @@ function frame(ts) {
       if (ev.includes('woke') && game.scene === 'home') { renderHomeActions(); game.toast(`☀️ ${S.dragon.name} woke up full of energy!`); }
       if (S.dragon && !hatched() && S.dragon.egg.progress >= EGG_SECONDS && game.scene === 'world' && !eggNotified) { eggNotified = true; game.toast('🥚 Your egg is wiggling like crazy! Hurry HOME to hatch it!', 5000); }
       if (!game.sub && !panelStack.length) checkProgress();
+      if (!game.sub && !panelStack.length && (game.scene === 'world' || game.scene === 'home') && hatched() && ageDays() < 4 && Math.random() < 1 / 75) dragonBurp();
       if (game.scene === 'home' && !game.sub) renderHomeActions();
       saveSoon();
     }

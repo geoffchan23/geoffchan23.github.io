@@ -17,6 +17,13 @@ const KEY = 'dragon-trainer-save-v1';
 
 const params = new URLSearchParams(location.search);
 export const DEV = params.has('dev');
+// Parent test mode: every timer finishes instantly (hatching, cooldowns, regrowth).
+export function FAST() { try { return localStorage.getItem(KEY + '-fast') === '1'; } catch (e) { return false; } }
+export function setFast(on) { try { localStorage.setItem(KEY + '-fast', on ? '1' : '0'); } catch (e) {} }
+export function devUnlocked() { try { return DEV || localStorage.getItem(KEY + '-devtools') === '1'; } catch (e) { return DEV; } }
+export function unlockDev() { try { localStorage.setItem(KEY + '-devtools', '1'); } catch (e) {} }
+// a timestamp-based cooldown/regrow is ready? (always yes in test mode)
+export function ready(at) { return FAST() || !at || at <= now(); }
 
 let timeOffset = 0;
 export function now() { return Date.now() + timeOffset; }
@@ -59,7 +66,9 @@ export function newSave(player) {
     collection: { fish: {}, gems: {} },
     league: { beaten: [], badges: [] },
     stats: { fishCaught: 0, gemsMined: 0, coinsEarned: 0, battlesWon: 0, dragonsRaised: 0 },
-    settings: { muted: false },
+    settings: { muted: false, joySide: 'left' },
+    story: { gloves: 0 },
+    world: {},
     seen: { unlocks: [] , tutorial: {} },
   };
   return S;
@@ -91,6 +100,9 @@ function migrate(d) {
   d.seen ??= { unlocks: [], tutorial: {} };
   d.seen.tutorial ??= {};
   d.forage.rocks ??= {};
+  d.story ??= { gloves: 0 };
+  d.world ??= {};
+  d.settings.joySide ??= 'left';
   return d;
 }
 let saveTimer = 0;
@@ -201,6 +213,7 @@ export function tick(dtMs, live = true) {
       from += step; remaining -= step;
     }
     d.egg.lastTick = t;
+    if (FAST()) d.egg.progress = EGG_SECONDS;
     return events;
   }
   let elapsed = t - d.lastTick;

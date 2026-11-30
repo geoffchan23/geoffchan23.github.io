@@ -4,7 +4,7 @@ export const DAY_MS = 86400000;
 export const HOUR_MS = 3600000;
 export const MIN_MS = 60000;
 
-export const EGG_SECONDS = 3600;          // base hatch time: 1 hour
+export const EGG_SECONDS = 600;           // base hatch time: 10 minutes (about 5 with every speed-up)
 export const LIFESPAN_DAYS = 30;          // 1 real day = 1 dragon year
 
 export const ELEMENT_INFO = {
@@ -72,7 +72,7 @@ export const ITEMS = {
   mutton:   { name: 'Mutton Feast',   icon: '🍖', type: 'food', price: 40, sell: 12, day: 3, effect: { hunger: 70, energy: 15 } },
   pepper:   { name: 'Fire Pepper',    icon: '🌶️', type: 'food', price: 28, sell: 9,  day: 4, effect: { energy: 35, hunger: 5 } },
   herbs:    { name: 'Healing Herbs',  icon: '🌱', type: 'medicine', price: 25, sell: 8, day: 0, effect: { cure: 1, energy: 10 } },
-  stones:   { name: 'Warm Stones',    icon: '🪨', type: 'egg',  price: 12, sell: 0,  day: 0, egg: true, desc: 'Tuck around the egg: hatch 5 min sooner.' },
+  stones:   { name: 'Warm Stones',    icon: '🪨', type: 'egg',  price: 12, sell: 0,  day: 0, egg: true, desc: 'Tuck around the egg: hatch 1 minute sooner.' },
   candy:    { name: 'Sky Candy',      icon: '🍬', type: 'food', price: 60, sell: 20, day: 7, effect: { xp: 60, fun: 20 } },
   // Forage / catch items (sell only, some edible)
   berry:    { name: 'Wild Berries',   icon: '🫐', type: 'food', price: 0, sell: 4,  effect: { hunger: 8, fun: 4 }, forage: true },
