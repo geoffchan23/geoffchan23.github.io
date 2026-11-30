@@ -1231,7 +1231,20 @@ function drawTitle(ctx) {
 
 // ======================================================================= Loop
 let tickAcc = 0, hudAcc = 0, eggNotified = false;
+let frameErrors = 0;
+function showCrash(err) {
+  if (document.getElementById('crash')) return;
+  console.error(err);
+  const el = h(`<div id="crash" class="screen"><div class="card"><h1>Oops! 🐉💨</h1><p>Something went wrong. Your dragon and progress are saved.</p><button class="btn big primary">Tap to reload</button><p class="hint" style="font-size:11px">${String(err && err.message || err).slice(0, 120)}</p></div></div>`);
+  $('button', el).onclick = () => location.reload();
+  document.body.appendChild(el);
+}
 function frame(ts) {
+  try { frameInner(ts); frameErrors = 0; }
+  catch (err) { if (++frameErrors > 30) showCrash(err); }
+  requestAnimationFrame(frame);
+}
+function frameInner(ts) {
   const dt = Math.min(0.05, (ts - (game.last || ts)) / 1000); game.last = ts;
   const ctx = game.ctx;
   if (S && S.dragon && game.scene !== 'title') {
@@ -1254,7 +1267,7 @@ function frame(ts) {
   else if (game.scene === 'world') { game.world.update(dt); game.world.draw(ctx); }
   else if (game.scene === 'home') { game.home.update(dt); game.home.draw(ctx); }
   else drawTitle(ctx);
-  requestAnimationFrame(frame);
+
 }
 
 // ======================================================================= Boot
@@ -1280,6 +1293,12 @@ function boot() {
   $('#screen-root').innerHTML = '<div class="screen"><p class="loading">Loading Emberhold…</p></div>';
   Promise.all([preloadSprites(), loadBackgrounds(), (game.world = new World(game)).preload()]).then(() => titleScreen()).catch(err => { console.error(err); $('#screen-root').innerHTML = '<div class="screen"><p class="loading">Oops, the game could not load. Check your connection and try again.</p></div>'; });
   requestAnimationFrame(frame);
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+    // a new version took over: reload once so every file comes from the same version
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; save(); location.reload(); } });
+  }
 }
 boot();

@@ -249,3 +249,5 @@ input { font-family: inherit; font-size: 18px; padding: 10px 14px; border-radius
 body.joy-right #joy-zone { left: auto; right: 0; }
 body.joy-right .joy-base { left: auto; right: calc(24px + env(safe-area-inset-right, 0px)); }
 body.joy-right #btn-a { right: auto; left: calc(28px + env(safe-area-inset-left, 0px)); }
+
+#crash { z-index: 90; background: rgba(20,10,5,0.75); pointer-events: auto; }
