@@ -1,8 +1,8 @@
 // Dragon Trainer service worker: precache everything so the game runs fully offline.
-const CACHE = 'dragon-trainer-v1';
+const CACHE = 'dragon-trainer-v2';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.webmanifest',
-  './js/main.js', './js/state.js', './js/data.js', './js/art.js', './js/maps.js', './js/worldart.js',
+  './js/main.js', './js/state.js', './js/data.js', './js/maps.js', './js/sprites.js', './js/mapcore.js',
   './js/world.js', './js/input.js', './js/audio.js', './js/battle.js', './js/minigames.js',
   './icons/icon-192.png', './icons/icon-512.png',
 ];

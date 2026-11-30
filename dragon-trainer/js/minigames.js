@@ -1,6 +1,6 @@
 // Dragon Trainer — minigames: fishing, training drills, gem mining.
 // Each is a scene with update(dt), draw(ctx), tap(x,y) and calls onEnd(result).
-import { drawDragon, drawEgg } from './art.js';
+import { drawDragon, drawEgg } from './sprites.js';
 import { ITEMS, FISH_TABLE, GEM_TABLE } from './data.js';
 import { sfx } from './audio.js';
 

@@ -8,22 +8,25 @@ export const EGG_SECONDS = 3600;          // base hatch time: 1 hour
 export const LIFESPAN_DAYS = 30;          // 1 real day = 1 dragon year
 
 export const ELEMENT_INFO = {
-  fire:   { name: 'Fire',   icon: '🔥', color: '#ff6b3d', beats: 'nature', desc: 'Fierce and brave. Hits hard.', fav: 'pepper',
-            base: { hp: 40, atk: 14, def: 10, spd: 12 }, starter: 'ember' },
-  water:  { name: 'Water',  icon: '💧', color: '#3db4ff', beats: 'fire',   desc: 'Calm and steady. Tough shell.', fav: 'fish',
-            base: { hp: 46, atk: 11, def: 13, spd: 11 }, starter: 'bubble' },
-  nature: { name: 'Nature', icon: '🌿', color: '#5cc85a', beats: 'storm',  desc: 'Gentle and hardy. Lots of HP.', fav: 'apple',
-            base: { hp: 50, atk: 11, def: 12, spd: 10 }, starter: 'leaf' },
-  storm:  { name: 'Storm',  icon: '⚡', color: '#a77bff', beats: 'water',  desc: 'Fast and zippy. Strikes first.', fav: 'honeybun',
-            base: { hp: 38, atk: 13, def: 9,  spd: 15 }, starter: 'spark' },
+  fire:   { name: 'Fire',   icon: '🔥', color: '#ff6b3d', beats: ['nature', 'frost'], desc: 'A grumpy, lazy chonk. Hits hard.', fav: 'pepper',   base: { hp: 44, atk: 14, def: 11, spd: 9 },  starter: 'ember' },
+  water:  { name: 'Water',  icon: '💧', color: '#3db4ff', beats: ['fire', 'stone'],   desc: 'A wide-eyed noodle. Calm and steady.', fav: 'fish', base: { hp: 44, atk: 12, def: 12, spd: 12 }, starter: 'bubble' },
+  nature: { name: 'Nature', icon: '🌿', color: '#5cc85a', beats: ['water', 'stone'],  desc: 'A mossy loaf. Gentle, with tons of HP.', fav: 'apple', base: { hp: 52, atk: 11, def: 13, spd: 8 }, starter: 'leaf' },
+  storm:  { name: 'Storm',  icon: '⚡', color: '#a77bff', beats: ['water', 'swamp'],  desc: 'A frazzled fluffball. Super fast!', fav: 'honeybun', base: { hp: 38, atk: 13, def: 9, spd: 16 }, starter: 'spark' },
+  frost:  { name: 'Frost',  icon: '❄️', color: '#8fd8ff', beats: ['nature', 'cloud'], desc: 'A dopey snowball. Tough and cuddly.', fav: 'fish', base: { hp: 48, atk: 12, def: 13, spd: 9 }, starter: 'snowball' },
+  stone:  { name: 'Stone',  icon: '🪨', color: '#a08a6a', beats: ['fire', 'storm'],   desc: 'A grumpy rock rhino. Rock-hard defense.', fav: 'mutton', base: { hp: 46, atk: 12, def: 16, spd: 6 }, starter: 'pebble' },
+  cloud:  { name: 'Cloud',  icon: '☁️', color: '#b9e0ff', beats: ['moth', 'pixie'],   desc: 'A dreamy floater. Quick and slippery.', fav: 'honeybun', base: { hp: 40, atk: 12, def: 10, spd: 15 }, starter: 'gust' },
+  moth:   { name: 'Moon',   icon: '🌙', color: '#6a5ad9', beats: ['pixie', 'storm'],  desc: 'A shy moon moth. Tricky night magic.', fav: 'berry', base: { hp: 42, atk: 13, def: 11, spd: 12 }, starter: 'moondust' },
+  pixie:  { name: 'Pixie',  icon: '🌸', color: '#ff9ec4', beats: ['swamp', 'frost'],  desc: 'A winking prankster. Fast and sneaky.', fav: 'candy', base: { hp: 38, atk: 14, def: 9, spd: 14 }, starter: 'petal' },
+  swamp:  { name: 'Swamp',  icon: '🐸', color: '#7a9a3a', beats: ['moth', 'cloud'],   desc: 'A lazy bog lounger. Hard to knock down.', fav: 'mushroom', base: { hp: 54, atk: 11, def: 12, spd: 7 }, starter: 'mud' },
 };
 
 export function typeMult(attackEl, defendEl) {
   if (!attackEl || attackEl === 'normal' || !defendEl) return 1;
-  if (ELEMENT_INFO[attackEl]?.beats === defendEl) return 1.5;
-  if (ELEMENT_INFO[defendEl]?.beats === attackEl) return 0.67;
+  if (ELEMENT_INFO[attackEl]?.beats.includes(defendEl)) return 1.5;
+  if (ELEMENT_INFO[defendEl]?.beats.includes(attackEl)) return 0.67;
   return 1;
 }
+export function weakTo(el) { return Object.keys(ELEMENT_INFO).filter(k => ELEMENT_INFO[k].beats.includes(el)); }
 
 // Life stages by age in days (= dragon years)
 export const STAGE_TABLE = [
@@ -128,8 +131,29 @@ export const MOVES = {
   fang:      { name: 'Thunder Fang',  el: 'storm',  power: 55, acc: 92,  price: 350, day: 3,  effect: 'stun', chance: 25, desc: 'May stun the foe.' },
   bolt:      { name: 'Lightning Bolt',el: 'storm',  power: 95, acc: 82,  price: 1200, day: 10, cd: 2, desc: 'Crack! A mighty bolt.' },
   static:    { name: 'Static Charge', el: 'storm',  power: 0,  acc: 100, price: 400, day: 5,  effect: 'spdUp', desc: 'Raises your speed.' },
+  snowball:  { name: 'Snowball',      el: 'frost',  power: 40, acc: 100, price: 0,    day: 0,  desc: 'A fluffy snowball to the face.' },
+  icicle:    { name: 'Icicle Drop',   el: 'frost',  power: 55, acc: 92,  price: 350,  day: 3,  effect: 'spdDown', chance: 30, desc: 'May freeze the foe slow.' },
+  blizzard:  { name: 'Blizzard',      el: 'frost',  power: 95, acc: 82,  price: 1200, day: 10, cd: 2, desc: 'A howling snowstorm.' },
+  igloo:     { name: 'Igloo Hug',     el: 'frost',  power: 0,  acc: 100, price: 500,  day: 7,  effect: 'defUp', desc: 'Builds an icy shell. Raises defense.' },
+  pebble:    { name: 'Pebble Toss',   el: 'stone',  power: 40, acc: 100, price: 0,    day: 0,  desc: 'Bonk! A little rock.' },
+  rockslide: { name: 'Rock Slide',    el: 'stone',  power: 60, acc: 90,  price: 350,  day: 3,  effect: 'stun', chance: 20, desc: 'May stun the foe.' },
+  boulder:   { name: 'Boulder Smash', el: 'stone',  power: 95, acc: 82,  price: 1200, day: 10, cd: 2, desc: 'Tail club SMASH.' },
+  gust:      { name: 'Gust',          el: 'cloud',  power: 40, acc: 100, price: 0,    day: 0,  desc: 'A puff of wind.' },
+  mist:      { name: 'Misty Nap',     el: 'cloud',  power: 0,  acc: 100, price: 500,  day: 7,  effect: 'heal', cd: 3, desc: 'Floats off to heal 35% HP.' },
+  tornado:   { name: 'Tornado',       el: 'cloud',  power: 95, acc: 82,  price: 1200, day: 10, cd: 2, desc: 'A spinning twister.' },
+  breeze:    { name: 'Tail Breeze',   el: 'cloud',  power: 55, acc: 95,  price: 350,  day: 3,  effect: 'defDown', chance: 30, desc: 'May lower foe defense.' },
+  moondust:  { name: 'Moon Dust',     el: 'moth',   power: 40, acc: 100, price: 0,    day: 0,  desc: 'Sparkly wing dust.' },
+  glare:     { name: 'Lantern Glare', el: 'moth',   power: 55, acc: 92,  price: 350,  day: 3,  effect: 'stun', chance: 25, desc: 'Big glowing eyes. May stun.' },
+  moonbeam:  { name: 'Moonbeam',      el: 'moth',   power: 95, acc: 82,  price: 1200, day: 10, cd: 2, desc: 'A beam of pure moonlight.' },
+  petal:     { name: 'Petal Pop',     el: 'pixie',  power: 40, acc: 100, price: 0,    day: 0,  desc: 'Pop! A burst of petals.' },
+  prank:     { name: 'Prank',         el: 'pixie',  power: 50, acc: 95,  price: 350,  day: 3,  effect: 'atkDown', chance: 40, desc: 'A sneaky trick. May lower attack.' },
+  pixiedust: { name: 'Pixie Dust',    el: 'pixie',  power: 0,  acc: 100, price: 500,  day: 7,  effect: 'heal', cd: 3, desc: 'Magic sparkles heal 35% HP.' },
+  starburst: { name: 'Starburst',     el: 'pixie',  power: 95, acc: 82,  price: 1200, day: 10, cd: 2, desc: 'A dazzling burst of stars.' },
+  mud:       { name: 'Mud Splat',     el: 'swamp',  power: 40, acc: 100, price: 0,    day: 0,  desc: 'Splat!' },
+  bog:       { name: 'Bog Trap',      el: 'swamp',  power: 55, acc: 92,  price: 350,  day: 3,  effect: 'spdDown', chance: 40, desc: 'Sticky mud. May slow the foe.' },
+  gas:       { name: 'Swamp Burp',    el: 'swamp',  power: 95, acc: 82,  price: 1200, day: 10, cd: 2, desc: 'An enormous stinky burp.' },
 };
-export const STARTER_MOVES = { fire: ['tackle', 'ember'], water: ['tackle', 'bubble'], nature: ['tackle', 'leaf'], storm: ['tackle', 'spark'] };
+export const STARTER_MOVES = Object.fromEntries(Object.entries({ fire: 'ember', water: 'bubble', nature: 'leaf', storm: 'spark', frost: 'snowball', stone: 'pebble', cloud: 'gust', moth: 'moondust', pixie: 'petal', swamp: 'mud' }).map(([k, m]) => [k, ['tackle', m]]));
 
 // ---------------- Home upgrades ----------------
 export const UPGRADES = {
@@ -179,19 +203,19 @@ export const LEAGUES = [
   { id: 'bronze', name: 'Bronze League', unlock: 'arena', badge: { id: 'bronze', name: 'Bronze Claw', icon: '🥉' },
     trainers: [
       { id: 'b1', name: 'Pip the Farmhand', dragon: 'Nibbles', el: 'nature', stage: 'youngling', lvl: 4, moves: ['tackle', 'leaf', 'growl'], prize: 60 },
-      { id: 'b2', name: 'Sigrid',           dragon: 'Puddle',  el: 'water',  stage: 'teen',      lvl: 6, moves: ['tackle', 'bubble', 'tide'], prize: 90 },
+      { id: 'b2', name: 'Sigrid',           dragon: 'Puddle',  el: 'swamp',  stage: 'teen',      lvl: 6, moves: ['tackle', 'mud', 'bog'], prize: 90 },
       { id: 'b3', name: 'Captain Bram',     dragon: 'Cinder',  el: 'fire',   stage: 'teen',      lvl: 8, moves: ['tackle', 'ember', 'flame', 'roar'], prize: 150, boss: true },
     ] },
   { id: 'silver', name: 'Silver League', unlock: 'silver', requires: 'bronze', badge: { id: 'silver', name: 'Silver Wing', icon: '🥈' },
     trainers: [
-      { id: 's1', name: 'Twins Odd & Ulla', dragon: 'Zippy', el: 'storm',  stage: 'teen',  lvl: 10, moves: ['spark', 'fang', 'static', 'tackle'], prize: 200 },
+      { id: 's1', name: 'Twins Odd & Ulla', dragon: 'Zippy', el: 'pixie',  stage: 'teen',  lvl: 10, moves: ['petal', 'prank', 'tackle', 'roar'], prize: 200 },
       { id: 's2', name: 'Old Fisher Knut',  dragon: 'Barnacle', el: 'water', stage: 'adult', lvl: 12, moves: ['tide', 'bubble', 'shield', 'headbutt'], prize: 260 },
       { id: 's3', name: 'Ranger Freya',     dragon: 'Thistle', el: 'nature', stage: 'adult', lvl: 14, moves: ['vine', 'leaf', 'bloom', 'headbutt'], prize: 380, boss: true },
     ] },
   { id: 'gold', name: 'Gold League', unlock: 'gold', requires: 'silver', badge: { id: 'gold', name: 'Gold Horn', icon: '🥇' },
     trainers: [
-      { id: 'g1', name: 'Blacksmith Gunnar', dragon: 'Anvil', el: 'fire', stage: 'adult', lvl: 16, moves: ['flame', 'headbutt', 'roar', 'warmth'], prize: 420 },
-      { id: 'g2', name: 'Stormcaller Ylva',  dragon: 'Thunderpaw', el: 'storm', stage: 'adult', lvl: 18, moves: ['bolt', 'fang', 'static', 'tackle'], prize: 520 },
+      { id: 'g1', name: 'Blacksmith Gunnar', dragon: 'Anvil', el: 'stone', stage: 'adult', lvl: 16, moves: ['rockslide', 'headbutt', 'roar', 'pebble'], prize: 420 },
+      { id: 'g2', name: 'Stormcaller Ylva',  dragon: 'Nightwing', el: 'moth', stage: 'adult', lvl: 18, moves: ['moonbeam', 'glare', 'moondust', 'tackle'], prize: 520 },
       { id: 'g3', name: 'Chief Halvard',     dragon: 'Ironscale', el: 'water', stage: 'adult', lvl: 20, moves: ['hydro', 'tide', 'rain', 'shield'], prize: 700, boss: true },
     ] },
   { id: 'champion', name: 'Champion Match', unlock: 'champion', requires: 'gold', badge: { id: 'champion', name: 'Island Champion', icon: '👑' },
@@ -221,7 +245,7 @@ export const STREAK_REWARDS = [25, 35, 45, 60, 75, 90, 200];
 export const TIPS = [
   'Dragons love walks! Walking together makes them happy.',
   'Every dragon has a favorite food. Try them all!',
-  'Fire beats Nature, Nature beats Storm, Storm beats Water, Water beats Fire!',
+  'Every dragon type beats two other types. Check the Sage\'s type chart!',
   'Berry bushes in the forest grow back every couple of hours.',
   'Your hoard fills up with coins while you\'re away. Don\'t let it overflow!',
   'Fish bite more at night... and some only come out after dark.',

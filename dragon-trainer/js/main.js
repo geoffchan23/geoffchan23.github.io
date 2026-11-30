@@ -2,11 +2,16 @@
 import * as ST from './state.js';
 import { S, now, hatched, ageDays, stage, level, mood, isUnlocked, hasUpgrade, addCoins, spend, addItem, hasItem, questProgress, addBond, addXp, save, saveSoon } from './state.js';
 import { ITEMS, MOVES, UPGRADES, WARDROBE, LEAGUES, UNLOCKS, ELEMENT_INFO, STAGE_TABLE, MARKET_STOCK, EGG_SECONDS, LIFESPAN_DAYS, DAY_MS, HOUR_MS, MIN_MS, STREAK_REWARDS, TIPS, HOARD_TAP_DAILY } from './data.js';
-import { drawDragon, drawEgg, drawPlayer, drawPig, LOOK_OPTIONS, ELEMENTS } from './art.js';
-import { World, MAPS, resolveLook } from './world.js';
+import { drawDragon, drawEgg, drawPlayer, drawPig, drawNPC, preloadSprites, ELEMENTS, dragonSize } from './sprites.js';
+import { World, MAPS } from './world.js';
+import { weakTo, STARTER_MOVES } from './data.js';
 import { Battle } from './battle.js';
 import { Fishing, Training, Mining, Hatching, DRILLS } from './minigames.js';
 import { initInput, input } from './input.js';
+import { loadImage, BASE } from './mapcore.js';
+const BG = {}; const peekBg = k => BG[k];
+export function loadBackgrounds() { return Promise.all(['home', 'arena'].map(k => loadImage(`${BASE}bg/${k}.webp`).then(i => { BG[k] = i; }))); }
+window.__bg = BG;
 import { initAudio, sfx, playMusic, stopMusic, setMuted } from './audio.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -40,11 +45,11 @@ game.toast = (msg, ms = 2600) => {
   setTimeout(() => t.classList.add('out'), ms); setTimeout(() => t.remove(), ms + 400);
 };
 let speechTimer = 0;
-game.say = (name, line, look) => {
+game.say = (name, line, npc) => {
   const box = $('#speech'); box.classList.add('show');
   $('.sp-name', box).textContent = name; $('.sp-text', box).textContent = line;
   const cv = $('canvas', box); const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 60, 60);
-  if (look) drawPlayer(c, 30, 56, look, { dir: 'down', t: 0, scale: 1.15 });
+  if (npc === 'pig') drawPig(c, 30, 52, { scale: 1.3 }); else if (npc) drawNPC(c, npc, 30, 58, { scale: 1.1 });
   sfx.blip(); clearTimeout(speechTimer); speechTimer = setTimeout(() => box.classList.remove('show'), 4200);
 };
 function closeSpeech() { $('#speech').classList.remove('show'); }
@@ -93,7 +98,11 @@ function portrait(canvas, opts) {
   const sc = opts.fit || 1;
   if (!S.dragon) return;
   if (!hatched()) drawEgg(c, w / 2, hh * 0.92, { element: S.dragon.element, shiny: S.dragon.shiny, progress: S.dragon.egg.progress / EGG_SECONDS, t: opts.t || 0, wobble: 0.1, scale: sc });
-  else drawDragon(c, w / 2, hh * 0.94, { element: S.dragon.element, shiny: S.dragon.shiny, stage: stage().id, facing: 1, pose: opts.pose || 'idle', mood: mood(), t: opts.t || 0, scale: sc * 40 / Math.max(40, { hatchling: 40, youngling: 56, teen: 72, adult: 92, elder: 96 }[stage().id]) * (opts.zoom || 1), shadow: false });
+  else {
+    const sz = dragonSize(S.dragon.element, stage().id, 1);
+    const fit = Math.min(w * 0.86 / sz.w, hh * 0.84 / sz.h) * (opts.zoom || 1);
+    drawDragon(c, w / 2, hh * 0.94, { element: S.dragon.element, shiny: S.dragon.shiny, stage: stage().id, facing: 1, pose: opts.pose || 'idle', mood: mood(), t: opts.t || 0, scale: fit, shadow: false });
+  }
 }
 
 // ---------------------------------------------------------------- HUD
@@ -154,13 +163,13 @@ function goOutside() {
   if (hatched() && S.dragon.asleep) { S.dragon.asleep = false; game.toast(`${S.dragon.name} wakes up, ready for a walk!`); }
   fade(() => {
     setScene('world');
-    game.world.enter('village', 11.5, 24.7);
+    game.world.enter('village', 356, 694);
     game.world.player.dir = 'down';
     playMusic('village');
     showAreaName('Emberhold Village');
     if (!S.seen.tutorial.outside) {
       S.seen.tutorial.outside = true;
-      setTimeout(() => game.say('Chief Halvard', hatched() ? `Welcome outside! Your dragon will follow you everywhere. Visit the Market to buy food!` : `While your egg warms up, explore Emberhold! Truffles the pig in the pen next door loves sitting on eggs...`, resolveLook(MAPS.village.npcs[0].look)), 700);
+      setTimeout(() => game.say('Chief Halvard', hatched() ? `Welcome outside! Your dragon will follow you everywhere. Visit the Market to buy food!` : `While your egg warms up, explore Emberhold! Truffles the pig in the pen next door loves sitting on eggs...`, 'chief'), 700);
     }
   });
 }
@@ -173,11 +182,19 @@ class Home {
   constructor() { this.t = 0; this.anim = null; this.fx = []; this.ball = null; this.wob = 0; this.petCd = 0; }
   enter() { this.anim = null; this.fx = []; renderHomeActions(); this.layout(); }
   layout() {
-    const W = game.vw, H = game.vh;
-    this.floorY = H * 0.5;
-    this.nest = { x: W * 0.5, y: H * 0.72 };
-    this.hoard = { x: W * (W > H ? 0.82 : 0.8), y: H * 0.68 };
-    this.sc = Math.min(W / 320, H / 380, 3.2);
+    // painted room (1536x864): nest at (760,640), hoard at (1250,505). Cover-fit, centred on the nest.
+    const W = game.vw, H = game.vh, IW = 1536, IH = 864;
+    const s = Math.max(W / IW, H / IH);
+    let ox = W / 2 - 760 * s; ox = Math.min(0, Math.max(W - IW * s, ox));
+    let oy = H * 0.7 - 650 * s; oy = Math.min(0, Math.max(H - IH * s, oy));
+    this.bg = { s, ox, oy, w: IW * s, h: IH * s };
+    const P = (x, y) => ({ x: ox + x * s, y: oy + y * s });
+    this.floorY = P(0, 500).y;
+    this.nest = P(760, 655);
+    this.hoard = P(1250, 525);
+    this.hoardOn = this.hoard.x > 30 && this.hoard.x < W - 30;
+    if (!this.hoardOn) this.hoard = { x: W - 70, y: this.nest.y - 10 };
+    this.sc = s * 2.6;
   }
   dragonPos() { return { x: this.nest.x, y: this.nest.y - 6 * this.sc }; }
   tap(x, y) {
@@ -230,60 +247,20 @@ class Home {
     const hour = new Date(now()).getHours();
     const night = hour >= 20 || hour < 7;
     const big = hasUpgrade('longhouse');
-    // back wall planks
-    const wallCol = big ? '#9a6a42' : '#8c5e3a';
-    const wg = ctx.createLinearGradient(0, 0, 0, this.floorY); wg.addColorStop(0, '#6e4628'); wg.addColorStop(1, wallCol);
-    ctx.fillStyle = wg; ctx.fillRect(0, 0, W, this.floorY);
-    ctx.strokeStyle = 'rgba(50,28,12,0.35)'; ctx.lineWidth = 2;
-    for (let y = 24; y < this.floorY; y += 26) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-    for (let y = 0, r = 0; y < this.floorY; y += 26, r++) for (let x = (r % 2) * 70; x < W; x += 140) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 26); ctx.stroke(); }
-    // beams
-    ctx.fillStyle = '#4e3018'; ctx.fillRect(0, 0, W, 16); ctx.fillRect(W * 0.08, 0, 14, this.floorY); ctx.fillRect(W * 0.92 - 14, 0, 14, this.floorY);
-    if (big) { ctx.fillStyle = '#c9952e'; for (let x = 40; x < W; x += 80) { ctx.beginPath(); ctx.arc(x, 8, 4, 0, 7); ctx.fill(); } }
-    // window
-    const wx = W * 0.5, wy = this.floorY * 0.38, wr = Math.min(70, W * 0.12) * (sc / 2.2 + 0.4);
-    ctx.fillStyle = '#4e3018'; ctx.beginPath(); ctx.arc(wx, wy, wr + 8, 0, 7); ctx.fill();
-    const sky = ctx.createLinearGradient(0, wy - wr, 0, wy + wr);
-    if (night) { sky.addColorStop(0, '#0c1a40'); sky.addColorStop(1, '#2a4a8a'); } else if (hour >= 17) { sky.addColorStop(0, '#ff9a6b'); sky.addColorStop(1, '#ffd59a'); } else { sky.addColorStop(0, '#6cc4ff'); sky.addColorStop(1, '#c8ecff'); }
-    ctx.fillStyle = sky; ctx.beginPath(); ctx.arc(wx, wy, wr, 0, 7); ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.arc(wx, wy, wr, 0, 7); ctx.clip();
-    if (night) { ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(wx + wr * 0.4, wy - wr * 0.3, wr * 0.18, 0, 7); ctx.fill(); for (let i = 0; i < 12; i++) { ctx.fillStyle = '#fff'; ctx.fillRect(wx - wr + (i * 37) % (wr * 2), wy - wr + (i * 23) % wr, 2, 2); } }
-    else { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(wx - wr * 0.3 + Math.sin(t * 0.2) * 10, wy - wr * 0.2, wr * 0.35, wr * 0.12, 0, 0, 7); ctx.fill(); }
-    ctx.fillStyle = '#5f9a6a'; ctx.beginPath(); ctx.ellipse(wx, wy + wr * 0.9, wr * 1.2, wr * 0.4, 0, 0, 7); ctx.fill();
-    if (new Date(now()).getMonth() === 11 || new Date(now()).getMonth() <= 1) { ctx.fillStyle = 'rgba(255,255,255,0.9)'; for (let i = 0; i < 14; i++) { ctx.beginPath(); ctx.arc(wx - wr + ((i * 41 + t * 8) % (wr * 2)), wy - wr + ((i * 29 + t * 25) % (wr * 2)), 1.6, 0, 7); ctx.fill(); } }
-    ctx.restore();
-    ctx.strokeStyle = '#4e3018'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(wx - wr, wy); ctx.lineTo(wx + wr, wy); ctx.moveTo(wx, wy - wr); ctx.lineTo(wx, wy + wr); ctx.stroke();
-    // shelves with stuff
-    const shelfY = this.floorY * 0.42;
-    ctx.fillStyle = '#4e3018'; ctx.fillRect(W * 0.13, shelfY, W * 0.18, 7); ctx.fillRect(W * 0.69, shelfY, W * 0.18, 7);
-    ctx.font = `${16 * Math.min(1.6, sc / 1.6)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign = 'center';
-    ctx.fillText('🏺', W * 0.16, shelfY - 2); ctx.fillText('📚', W * 0.22, shelfY - 2); ctx.fillText('🪴', W * 0.28, shelfY - 2);
-    ctx.fillText('🕯️', W * 0.72, shelfY - 2); ctx.fillText(S.legends.length ? '🏆' : '🧸', W * 0.78, shelfY - 2); ctx.fillText('🐚', W * 0.84, shelfY - 2);
-    // badges on wall
-    const badges = S.league.badges;
-    badges.forEach((b, i) => { const lg = LEAGUES.find(l => l.id === b); ctx.fillText(lg.badge.icon, W * 0.16 + i * 26, this.floorY * 0.75); });
-    if (hasUpgrade('banner')) for (const bx of [W * 0.14, W * 0.86]) { ctx.fillStyle = bx < W / 2 ? '#c94040' : '#4062c9'; ctx.beginPath(); ctx.moveTo(bx - 14, 16); ctx.lineTo(bx + 14, 16); ctx.lineTo(bx + 14, 90); ctx.lineTo(bx, 78); ctx.lineTo(bx - 14, 90); ctx.fill(); ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(bx, 45, 6, 0, 7); ctx.fill(); }
-    // floor
-    const fg = ctx.createLinearGradient(0, this.floorY, 0, H); fg.addColorStop(0, '#a8713f'); fg.addColorStop(1, '#c48a50');
-    ctx.fillStyle = fg; ctx.fillRect(0, this.floorY, W, H - this.floorY);
-    ctx.strokeStyle = 'rgba(80,45,20,0.3)'; ctx.lineWidth = 1.5;
-    for (let y = this.floorY + 18, k = 0; y < H; y += 18 + k * 3, k++) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(0, this.floorY, W, 6);
-    // rug
+    if (!this.bgImg) { this.bgImg = peekBg('home'); }
+    if (this.bgImg) ctx.drawImage(this.bgImg, this.bg.ox, this.bg.oy, this.bg.w, this.bg.h);
+    else { ctx.fillStyle = '#8c5e3a'; ctx.fillRect(0, 0, W, H); }
     const n = this.nest;
-    ctx.fillStyle = '#9c3b3b'; ctx.beginPath(); ctx.ellipse(n.x, n.y + 4, 120 * sc / 1.4, 34 * sc / 1.4, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#e8b04a'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.ellipse(n.x, n.y + 4, 108 * sc / 1.4, 28 * sc / 1.4, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-    // fireplace (left)
-    if (hasUpgrade('fireplace')) this.drawFireplace(ctx, W * 0.17, this.floorY + 20 * sc / 2, sc);
+    // badges hang on the wall
+    ctx.font = `${Math.round(26 * this.bg.s * 1.6)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign = 'center';
+    S.league.badges.forEach((b, i) => { const lg = LEAGUES.find(l => l.id === b); ctx.fillText(lg.badge.icon, this.bg.ox + (560 + i * 60) * this.bg.s, this.bg.oy + 460 * this.bg.s); });
     // toy box, bath, post
     ctx.font = `${30 * sc / 2}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
     if (hasUpgrade('toybox')) ctx.fillText('🧸', W * 0.08 + 20, H * 0.9);
     if (hasUpgrade('bath')) ctx.fillText('♨️', W * 0.3, H * 0.94);
     if (hasUpgrade('post')) ctx.fillText('🪵', W * 0.68, H * 0.95);
-    // nest
-    this.drawNest(ctx, n.x, n.y, sc);
-    // hoard
-    this.drawHoard(ctx, this.hoard.x, this.hoard.y, sc);
+    if (!this.hoardOn) this.drawHoard(ctx, this.hoard.x, this.hoard.y, sc);
+    else this.drawHoardLabel(ctx, this.hoard.x, this.hoard.y, sc);
     // dragon / egg
     const d = S.dragon;
     if (d) {
@@ -299,7 +276,7 @@ class Home {
         if (this.anim) pose = { eat: 'eat', play: 'happy', bath: 'happy', pet: 'happy', train: 'attack' }[this.anim.kind] || pose;
         let ox = 0;
         if (this.anim?.kind === 'play' && this.ball) ox = (this.ball.x - dp.x) * 0.5;
-        const dsc = sc * 1.25 * (40 / Math.max(40, { hatchling: 40, youngling: 56, teen: 72, adult: 92, elder: 96 }[stage().id])) * (1 + Math.min(1, ageDays() / LIFESPAN_DAYS) * 1.2);
+        const dsc = sc * 1.05;
         drawDragon(ctx, dp.x + ox, dp.y, { element: d.element, shiny: d.shiny, stage: stage().id, facing: this.ball && this.ball.x < dp.x ? -1 : 1, pose, mood: mood(), t, scale: dsc });
         if (d.asleep) { ctx.font = `700 ${14 * sc / 1.5}px Fredoka`; ctx.fillStyle = '#fff'; for (let i = 0; i < 3; i++) { const ph = (t * 0.5 + i / 3) % 1; ctx.globalAlpha = 1 - ph; ctx.fillText('z', dp.x + 30 * sc / 1.5 + ph * 30, dp.y - 60 * sc / 1.5 - ph * 50); } ctx.globalAlpha = 1; }
         if (this.anim?.kind === 'eat' && this.anim.food) { const k = 1 - this.anim.t / this.anim.max; ctx.font = `${26 * sc / 1.5}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.globalAlpha = Math.max(0, 1 - k * 1.3); ctx.fillText(ITEMS[this.anim.food].icon, dp.x + 40 * (1 - k), dp.y - 30 * sc / 1.5 - Math.sin(k * 3) * 20); ctx.globalAlpha = 1; }
@@ -319,6 +296,15 @@ class Home {
       else if (f.text) { ctx.font = '800 18px Fredoka'; ctx.lineWidth = 4; ctx.strokeStyle = '#4a2f1a'; ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = '#ffd34d'; ctx.fillText(f.text, f.x, f.y); }
       ctx.globalAlpha = 1;
     }
+  }
+  drawHoardLabel(ctx, x, y, sc) {
+    const s = sc / 1.5, st = S.hoard.stored, cap = ST.hoardTier().cap, full = st / cap;
+    if (st >= 1) { const a = (Math.sin(this.t * 4) + 1) / 2; ctx.fillStyle = `rgba(255,255,200,${a})`; ctx.beginPath(); ctx.arc(x + 20 * s, y - 30 * s, 4 * s, 0, 7); ctx.fill(); }
+    ctx.font = `700 ${Math.max(11, 11 * s)}px Fredoka`; ctx.textAlign = 'center';
+    const txt = `🪙 ${Math.floor(st)} / ${cap}`; const w = ctx.measureText(txt).width + 16;
+    ctx.fillStyle = full >= 1 ? 'rgba(200,60,40,0.92)' : 'rgba(40,25,10,0.8)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y + 10 * s, w, 20, 10); ctx.fill();
+    ctx.fillStyle = '#ffe9a8'; ctx.fillText(txt, x, y + 10 * s + 14);
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = `600 ${Math.max(10, 9 * s)}px Fredoka`; ctx.fillText(full >= 1 ? 'Full! Tap to collect' : 'Dragon Hoard (tap!)', x, y + 10 * s + 34);
   }
   drawNest(ctx, x, y, sc) {
     const s = sc / 1.4, fancy = hasUpgrade('nest');
@@ -495,6 +481,7 @@ game.action = (id, obj) => {
     case 'pig': pigAction(); break;
     case 'forage': forage(obj); break;
     case 'mine': mine(obj); break;
+    case 'hermit': game.say('Mossbeard', pick(['Welcome to my stump! Mind the mushrooms.', 'The pond fish are shy. Be patient.', 'I once raised a dragon as big as a longship...']), 'hermit'); break;
   }
 };
 game.pickup = (kind, m) => {
@@ -512,17 +499,17 @@ function pigAction() {
   if (d && !hatched()) {
     const e = d.egg;
     if (e.pigUntil > t) { game.toast(`🐷 Truffles is already at home keeping your egg warm! (${fmtTime(e.pigUntil - t)} left)`); return; }
-    if (e.pigReadyAt > t) { game.say('Truffles', `Oink... zzz... (Truffles is napping. Ask again in ${fmtTime(e.pigReadyAt - t)}.)`); return; }
+    if (e.pigReadyAt > t) { game.say('Truffles', `Oink... zzz... (Truffles is napping. Ask again in ${fmtTime(e.pigReadyAt - t)}.)`, 'pig'); return; }
     e.pigUntil = t + 15 * MIN_MS; e.pigReadyAt = t + 35 * MIN_MS; save();
-    sfx.happy(); game.world.hearts(16 * 32, 23 * 32 - 30, 4, '💕');
-    game.say('Truffles', 'OINK! 🐷 (Truffles trots home to sit on your egg. Hatching is 1.5× faster for 15 minutes!)');
+    sfx.happy(); game.world.hearts(500, 610, 4, '💕');
+    game.say('Truffles', 'OINK! 🐷 (Truffles trots home to sit on your egg. Hatching is 1.5× faster for 15 minutes!)', 'pig');
     return;
   }
   sfx.pet(); game.world.hearts(game.world.player.x, game.world.player.y - 40, 4, '💕');
   const k = ST.dateKey();
   if (S.seen.tutorial.pigGift !== k && Math.random() < 0.5) {
-    S.seen.tutorial.pigGift = k; addItem('mushroom', 1); game.say('Truffles', 'Oink oink! 🐷 (Truffles snuffles in the dirt... and finds you a Mushroom! 🍄)'); save();
-  } else game.say('Truffles', pick(['Oink! 🐷 (Truffles wiggles her curly tail.)', 'Snort snort! (Truffles loves belly rubs.)', 'Oink? (Truffles wants to know if the dragon wants to play.)']));
+    S.seen.tutorial.pigGift = k; addItem('mushroom', 1); game.say('Truffles', 'Oink oink! 🐷 (Truffles snuffles in the dirt... and finds you a Mushroom! 🍄)', 'pig'); save();
+  } else game.say('Truffles', pick(['Oink! 🐷 (Truffles wiggles her curly tail.)', 'Snort snort! (Truffles loves belly rubs.)', 'Oink? (Truffles wants to know if the dragon wants to play.)']), 'pig');
 };
 
 function forage(o) {
@@ -533,7 +520,7 @@ function forage(o) {
   f.bushes[o.id] = t + 2 * HOUR_MS;
   let extra = '';
   if (Math.random() < 0.15) { addItem('dragonnip', 1); extra = ' and some Dragon-nip 🌿'; }
-  game.world.sparkle(o.x * 32, o.y * 32 - 16, 12, '#6a6cf0');
+  game.world.sparkle(o.x, o.y - 20, 12, '#6a6cf0');
   game.toast(`🫐 You picked ${n} Wild Berries${extra}!`); sfx.coin(); save();
 }
 function mine(o) {
@@ -594,19 +581,18 @@ function askName() {
 }
 
 // ======================================================================= Shops & menus
-function shopHeader(npcName, look, line) {
+function shopHeader(npcName, npc, line) {
   const el = h(`<div class="shop-head"><canvas width="120" height="120"></canvas><div><b>${npcName}</b><p>${line}</p></div></div>`);
-  const c = $('canvas', el).getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); drawPlayer(c, 30, 58, resolveLook(look), { dir: 'down', t: 0, scale: 1.2 });
+  const c = $('canvas', el).getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); drawNPC(c, npc, 30, 58, { scale: 1.15 });
   return el;
 }
-function npcLook(id) { for (const m of Object.values(MAPS)) { const n = (m.npcs || []).find(n => n.id === id); if (n) return n.look; } return { skin: 1, hairStyle: 'short', hairColor: 1, outfit: 'tunic', outfitColor: 1, hat: 'none' }; }
 const SHOPKEEPERS = {
-  market: { name: 'Gerta', look: npcLook('gerta') },
-  tailor: { name: 'Sven the Tailor', look: { skin: 3, hairStyle: 'curly', hairColor: 6, outfit: 'cape', outfitColor: 6, hat: 'flowers' } },
-  sage: { name: 'Sage Runa', look: { skin: 1, hairStyle: 'long', hairColor: 4, outfit: 'robe', outfitColor: 3, hat: 'hood' } },
-  carpenter: { name: 'Hilda the Builder', look: { skin: 2, hairStyle: 'braids', hairColor: 3, outfit: 'furvest', outfitColor: 0, hat: 'helmet', apron: true } },
-  arena: { name: 'Arena Master Bjorn', look: { skin: 4, hairStyle: 'short', hairColor: 2, outfit: 'armor', outfitColor: 2, hat: 'horned', beard: true } },
-  training: { name: 'Coach Ingrid', look: { skin: 0, hairStyle: 'spiky', hairColor: 3, outfit: 'rider', outfitColor: 4, hat: 'goggles' } },
+  market: { name: 'Gerta', look: 'gerta' },
+  tailor: { name: 'Sven the Tailor', look: 'tailor' },
+  sage: { name: 'Sage Runa', look: 'sage' },
+  carpenter: { name: 'Hilda the Builder', look: 'miner' },
+  arena: { name: 'Arena Master Bjorn', look: 'arena' },
+  training: { name: 'Coach Ingrid', look: 'ylva' },
 };
 
 function openMarket(tab = 'buy') {
@@ -647,38 +633,12 @@ function openMarket(tab = 'buy') {
 function openTailor() {
   const k = SHOPKEEPERS.tailor;
   const body = h(`<div class="tailor"></div>`);
-  body.appendChild(shopHeader(k.name, k.look, 'Looking sharp is half of being a great trainer! Colors and hairstyles are free.'));
-  const wrap = h(`<div class="tailor-main"><canvas class="preview" width="240" height="280"></canvas><div class="opts"></div></div>`); body.appendChild(wrap);
-  const opts = $('.opts', wrap);
-  const look = S.player.look;
+  body.appendChild(shopHeader(k.name, k.look, 'New costumes are being sewn right now: ninjas, knights, heroes, space suits and more. Come back soon!'));
+  const wrap = h(`<div class="tailor-main"><canvas class="preview" width="240" height="280"></canvas><div class="opts"><p>Tap ${S.player.name} to spin around!</p></div></div>`); body.appendChild(wrap);
   const cv = $('.preview', wrap), c = cv.getContext('2d'); let t = 0; let dirI = 0; const dirs = ['down', 'right', 'up', 'left'];
-  cv.onclick = () => { dirI = (dirI + 1) % 4; };
-  const loop = () => { if (!cv.isConnected) return; t += 1 / 60; c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 120, 140); drawPlayer(c, 60, 128, look, { dir: dirs[dirI], walking: true, t, scale: 2.3 }); requestAnimationFrame(loop); };
+  cv.onclick = () => { dirI = (dirI + 1) % 4; sfx.tap(); };
+  const loop = () => { if (!cv.isConnected) return; t += 1 / 60; c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 120, 140); drawPlayer(c, 60, 128, S.player.look, { dir: dirs[dirI], walking: true, t, scale: 2.3 }); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
-  const render = () => {
-    opts.innerHTML = '';
-    opts.appendChild(swatchRow('Hair', LOOK_OPTIONS.hairColor, look.hairColor, v => { look.hairColor = v; save(); render(); }));
-    opts.appendChild(choiceRow('Hairstyle', LOOK_OPTIONS.hairStyle.map(id => ({ id, name: id })), look.hairStyle, v => { look.hairStyle = v; save(); render(); }));
-    opts.appendChild(swatchRow('Clothes color', LOOK_OPTIONS.outfitColor, look.outfitColor, v => { look.outfitColor = v; save(); render(); }));
-    for (const slot of ['hat', 'outfit']) {
-      const row = h(`<div class="opt-row"><label>${slot === 'hat' ? 'Hats' : 'Outfits'}</label><div class="wardrobe"></div></div>`);
-      for (const [id, w] of Object.entries(WARDROBE[slot])) {
-        const owned = S.player.owned[slot].includes(id);
-        if (w.reward && !owned) continue;
-        const locked = w.day && (!hatched() || ageDays() < w.day);
-        const b = h(`<button class="ward ${look[slot] === id ? 'on' : ''} ${locked ? 'locked' : ''}"><b>${w.name}</b><small>${owned ? (look[slot] === id ? 'Wearing' : 'Owned') : locked ? `Age ${w.day}+` : '🪙 ' + w.price}</small></button>`);
-        b.onclick = () => {
-          if (owned) { look[slot] = id; sfx.tap(); save(); render(); return; }
-          if (locked) return sfx.error();
-          if (!spend(w.price)) { sfx.error(); game.toast('Not enough coins!'); return; }
-          S.player.owned[slot].push(id); look[slot] = id; sfx.buy(); updateHUD(); save(); render();
-        };
-        $('.wardrobe', row).appendChild(b);
-      }
-      opts.appendChild(row);
-    }
-  };
-  render();
   openPanel({ title: 'Tailor', icon: '🧵', body, wide: true });
 }
 function swatchRow(label, colors, cur, onPick) {
@@ -803,7 +763,7 @@ function trainerFighter(tr) {
 }
 function trainerLook(tr) {
   let s = 0; for (const ch of tr.id) s = s * 31 + ch.charCodeAt(0);
-  return { skin: s % 6, hairStyle: LOOK_OPTIONS.hairStyle[s % 6], hairColor: (s >> 3) % 8, outfit: LOOK_OPTIONS.outfit[(s >> 2) % 6], outfitColor: (s >> 4) % 8, hat: LOOK_OPTIONS.hat[(s >> 5) % 8], beard: s % 3 === 0 };
+  return ['chief', 'knut', 'freya', 'ylva', 'miner', 'arena', 'hermit', 'sage'][Math.abs(s) % 8];
 }
 function startBattle(foe, opts, onResult) {
   const cost = 12; if (!checkEnergy(cost)) return;
@@ -841,7 +801,7 @@ function startPracticeSpar() {
   const els = ELEMENTS.filter(e => e !== S.dragon.element);
   const el = pick(els);
   const st = stage().id;
-  const foe = { name: 'Sparky', element: el, stage: st, shiny: false, level: lvl, stats: ST.calcStats(el, st, lvl, { hp: 0, atk: 0, def: 0, spd: 0 }), moves: ['tackle', ...(['ember', 'bubble', 'leaf', 'spark'].filter(m => MOVES[m].el === el))], look: SHOPKEEPERS.training.look };
+  const foe = { name: 'Sparky', element: el, stage: st, shiny: false, level: lvl, stats: ST.calcStats(el, st, lvl, { hp: 0, atk: 0, def: 0, spd: 0 }), moves: ['tackle', STARTER_MOVES[el][1]], look: SHOPKEEPERS.training.look };
   startBattle(foe, { trainer: 'Coach Ingrid', canFlee: true }, res => { if (res.win) { addCoins(15); return { coins: 15 }; } return null; });
 }
 function openArena() {
@@ -1084,23 +1044,12 @@ function titleScreen() {
   };
 }
 function creatorScreen() {
-  const look = { skin: LOOK_OPTIONS.skin[1], hairStyle: 'short', hairColor: LOOK_OPTIONS.hairColor[1], outfit: 'tunic', outfitColor: LOOK_OPTIONS.outfitColor[0], hat: 'helmet' };
-  const el = showScreen(`<div class="screen creator"><div class="card"><h1>Create your Trainer</h1><div class="creator-main"><canvas class="preview" width="260" height="300"></canvas><div class="opts"><div class="opt-row"><label>Name</label><input class="name" maxlength="14" placeholder="Your name" value="Levi"></div><div class="dyn"></div></div></div><button class="btn big primary go">Next ➜</button></div></div>`);
+  const look = { id: 'levi', outfit: 'tunic' };
+  const el = showScreen(`<div class="screen creator"><div class="card"><h1>Hello, Trainer!</h1><div class="creator-main"><canvas class="preview" width="260" height="300"></canvas><div class="opts"><div class="opt-row"><label>What's your name?</label><input class="name" maxlength="14" placeholder="Your name" value="Levi"></div><p class="hint">Tap yourself to spin around! You can unlock lots of costumes at the Tailor.</p></div></div><button class="btn big primary go">Next ➜</button></div></div>`);
   const cv = $('.preview', el), c = cv.getContext('2d'); let t = 0, dirI = 0; const dirs = ['down', 'right', 'up', 'left'];
   cv.onclick = () => { dirI = (dirI + 1) % 4; sfx.tap(); };
-  const loop = () => { if (!cv.isConnected) return; t += 1 / 60; c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 130, 150); drawPlayer(c, 65, 138, look, { dir: dirs[dirI], walking: Math.floor(t / 3) % 2 === 1, t, scale: 2.5 }); requestAnimationFrame(loop); };
+  const loop = () => { if (!cv.isConnected) return; t += 1 / 60; c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 130, 150); drawPlayer(c, 65, 140, look, { dir: dirs[dirI], walking: Math.floor(t / 3) % 2 === 1, t, scale: 2.5 }); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
-  const dyn = $('.dyn', el);
-  const render = () => {
-    dyn.innerHTML = '';
-    dyn.appendChild(swatchRow('Skin', LOOK_OPTIONS.skin, look.skin, v => { look.skin = v; render(); }));
-    dyn.appendChild(choiceRow('Hair', LOOK_OPTIONS.hairStyle.map(id => ({ id, name: id })), look.hairStyle, v => { look.hairStyle = v; render(); }));
-    dyn.appendChild(swatchRow('Hair color', LOOK_OPTIONS.hairColor, look.hairColor, v => { look.hairColor = v; render(); }));
-    dyn.appendChild(choiceRow('Outfit', [{ id: 'tunic', name: 'Tunic' }, { id: 'furvest', name: 'Fur Vest' }], look.outfit, v => { look.outfit = v; render(); }));
-    dyn.appendChild(swatchRow('Outfit color', LOOK_OPTIONS.outfitColor, look.outfitColor, v => { look.outfitColor = v; render(); }));
-    dyn.appendChild(choiceRow('Hat', [{ id: 'none', name: 'None' }, { id: 'helmet', name: 'Viking Helmet' }], look.hat, v => { look.hat = v; render(); }));
-  };
-  render();
   $('.go', el).onclick = () => {
     const name = $('.name', el).value.trim().slice(0, 14) || 'Trainer';
     ST.newSave({ name, look }); ST.save();
@@ -1110,9 +1059,9 @@ function creatorScreen() {
 function chooseEgg(heirloom) {
   setScene('title');
   const intro = heirloom ? `This egg carries the strength of your Legend (+${heirloom * 3}% stats)! What kind of dragon is inside? Choose wisely...` : `Every trainer in Emberhold begins with an egg. Which one calls to you?`;
-  const el = showScreen(`<div class="screen eggs"><div class="card"><h1>Choose your Egg</h1><p>${intro}</p><div class="egg-grid">${ELEMENTS.map(e => `<button class="egg-pick" data-e="${e}"><canvas width="200" height="220"></canvas><b>${ELEMENT_INFO[e].icon} ${ELEMENT_INFO[e].name}</b><small>${ELEMENT_INFO[e].desc}</small></button>`).join('')}</div><p class="hint">Fire beats Nature 🌿 · Nature beats Storm ⚡ · Storm beats Water 💧 · Water beats Fire 🔥</p></div></div>`);
+  const el = showScreen(`<div class="screen eggs"><div class="card"><h1>Choose your Egg</h1><p>${intro}</p><div class="egg-grid">${ELEMENTS.map(e => `<button class="egg-pick" data-e="${e}"><canvas width="200" height="220"></canvas><b>${ELEMENT_INFO[e].icon} ${ELEMENT_INFO[e].name}</b><small>${ELEMENT_INFO[e].desc}</small></button>`).join('')}</div><p class="hint">Each dragon type is strong against two other types. Choose the one you love most!</p></div></div>`);
   const cvs = [...el.querySelectorAll('canvas')]; let t = 0;
-  const loop = () => { if (!el.isConnected) return; t += 1 / 60; cvs.forEach((cv, i) => { const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 100, 110); drawEgg(c, 50, 100, { element: ELEMENTS[i], progress: 0, t: t + i, wobble: 0.15 + (Math.sin(t * 2 + i * 1.5) > 0.9 ? 0.6 : 0), scale: 1.8 }); }); requestAnimationFrame(loop); };
+  const loop = () => { if (!el.isConnected) return; t += 1 / 60; cvs.forEach((cv, i) => { const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 100, 110); drawEgg(c, 50, 104, { element: ELEMENTS[i], progress: 0, t: t + i, wobble: 0.15 + (Math.sin(t * 2 + i * 1.5) > 0.9 ? 0.6 : 0), scale: 1.85 }); }); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   el.onclick = e => {
     const b = e.target.closest('.egg-pick'); if (!b) return;
@@ -1180,13 +1129,13 @@ function drawTitle(ctx) {
   ctx.fillStyle = '#7a5a8a'; ctx.beginPath(); ctx.moveTo(0, H * 0.46); for (let i = 0; i <= 8; i++) ctx.lineTo(W * i / 8, H * (0.46 - (i % 2 ? 0.14 : 0.05))); ctx.lineTo(W, H * 0.46); ctx.fill();
   ctx.fillStyle = '#5a7a6a'; ctx.beginPath(); ctx.moveTo(0, H * 0.47); for (let i = 0; i <= 12; i++) ctx.lineTo(W * i / 12, H * (0.47 - (i % 2 ? 0.07 : 0.02))); ctx.lineTo(W, H * 0.47); ctx.fill();
   // flying dragons
-  ELEMENTS.forEach((e, i) => {
+  ['storm', 'cloud', 'fire', 'pixie'].forEach((e, i) => {
     const per = 12 + i * 3; const ph = ((t + i * 4) % per) / per;
     const x = -80 + ph * (W + 160), y = H * (0.12 + i * 0.07) + Math.sin(t * 1.5 + i) * 12;
     drawDragon(ctx, x, y, { element: e, stage: i % 2 ? 'teen' : 'adult', facing: 1, pose: 'fly', mood: 'happy', t: t + i, scale: Math.min(W, H) / 900 + 0.25, shadow: false });
   });
   // a cute hatchling on hill
-  drawDragon(ctx, W * 0.5, H * 0.95, { element: ELEMENTS[Math.floor(t / 6) % 4], stage: 'hatchling', facing: 1, pose: Math.floor(t) % 4 === 0 ? 'happy' : 'idle', mood: 'happy', t, scale: Math.min(W, H) / 220 });
+  drawDragon(ctx, W * 0.5, H * 0.95, { element: ELEMENTS[Math.floor(t / 4) % ELEMENTS.length], stage: 'hatchling', facing: 1, pose: Math.floor(t) % 4 === 0 ? 'happy' : 'idle', mood: 'happy', t, scale: Math.min(W, H) / 220 });
 }
 
 // ======================================================================= Loop
@@ -1233,7 +1182,9 @@ function boot() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   addEventListener('pagehide', save);
   ST.load();
-  titleScreen();
+  game.debug = new URLSearchParams(location.search).has('debugmap');
+  $('#screen-root').innerHTML = '<div class="screen"><p class="loading">Loading Emberhold…</p></div>';
+  Promise.all([preloadSprites(), loadBackgrounds(), (game.world = new World(game)).preload()]).then(() => titleScreen()).catch(err => { console.error(err); $('#screen-root').innerHTML = '<div class="screen"><p class="loading">Oops, the game could not load. Check your connection and try again.</p></div>'; });
   requestAnimationFrame(frame);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }

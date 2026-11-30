@@ -1,8 +1,7 @@
 // Dragon Trainer — turn-based battles (Pokemon-style, element triangle, cooldown moves).
-import { drawDragon, drawPlayer } from './art.js';
+import { drawDragon, drawNPC } from './sprites.js';
 import { MOVES, ELEMENT_INFO, typeMult } from './data.js';
 import { sfx, playMusic } from './audio.js';
-import { resolveLook } from './world.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -239,10 +238,15 @@ export class Battle {
   }
 
   positions(W, H) {
-    const portrait = H > W;
-    return portrait
-      ? { me: { x: W * 0.3, y: H * 0.62 }, foe: { x: W * 0.72, y: H * 0.36 }, s: Math.min(W / 300, H / 520) }
-      : { me: { x: W * 0.28, y: H * 0.7 }, foe: { x: W * 0.72, y: H * 0.47 }, s: Math.min(W / 560, H / 380) };
+    // painted arena (1536x864): near platform centre (432,690), far platform (1150,505)
+    const IW = 1536, IH = 864, k = Math.max(W / IW, H / IH);
+    let ox = W / 2 - 790 * k; ox = Math.min(0, Math.max(W - IW * k, ox));
+    let oy = H * 0.62 - 600 * k; oy = Math.min(0, Math.max(H - IH * k, oy));
+    const P = (x, y) => ({ x: ox + x * k, y: oy + y * k });
+    const me = P(432, 690), foe = P(1150, 505);
+    if (me.x < 60) me.x = 60 + (me.x < 0 ? 0 : me.x) * 0.5;
+    if (foe.x > W - 60) foe.x = W - 70;
+    return { me, foe, s: k * 1.7, bg: { ox, oy, w: IW * k, h: IH * k } };
   }
 
   draw(ctx) {
@@ -250,40 +254,10 @@ export class Battle {
     ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
     const sk = this.shake > 0 ? rand(-4, 4) : 0;
     ctx.translate(sk, 0);
-    // sky
-    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.5);
-    sky.addColorStop(0, '#8fd3ff'); sky.addColorStop(1, '#d9f1ff');
-    ctx.fillStyle = sky; ctx.fillRect(-10, 0, W + 20, H);
-    // clouds
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    for (let i = 0; i < 5; i++) { const cx = ((this.time * 8 + i * 230) % (W + 200)) - 100, cy = 40 + i * 23 % 80; ctx.beginPath(); ctx.ellipse(cx, cy, 40, 13, 0, 0, 7); ctx.ellipse(cx + 25, cy - 8, 26, 14, 0, 0, 7); ctx.fill(); }
-    // stands with crowd
-    const standTop = H * 0.2, standBot = H * 0.42;
-    ctx.fillStyle = '#8a7d6c'; ctx.fillRect(-10, standTop, W + 20, standBot - standTop);
-    for (let row = 0; row < 4; row++) {
-      const y = standTop + 10 + row * (standBot - standTop - 10) / 4;
-      ctx.fillStyle = row % 2 ? '#a39684' : '#978a78'; ctx.fillRect(-10, y + 10, W + 20, 6);
-      for (let x = 8 + (row % 2) * 9; x < W; x += 18) {
-        const bob = Math.abs(Math.sin(this.time * 6 + x * 0.3 + row)) * 3;
-        const cols = ['#e85d4a', '#4a8fe8', '#f2c94c', '#6fcf97', '#bb6bd9', '#f2994a'];
-        ctx.fillStyle = cols[(x * 7 + row * 3) % cols.length]; ctx.beginPath(); ctx.roundRect(x - 5, y + 2 - bob, 10, 10, 4); ctx.fill();
-        ctx.fillStyle = '#f5d0a9'; ctx.beginPath(); ctx.arc(x, y - 2 - bob, 4, 0, 7); ctx.fill();
-      }
-    }
-    // banners on wall
-    ctx.fillStyle = '#6b5a48'; ctx.fillRect(-10, standBot - 4, W + 20, 12);
-    for (let x = 30; x < W; x += 120) { ctx.fillStyle = x % 240 < 120 ? '#c94040' : '#4062c9'; ctx.beginPath(); ctx.moveTo(x, standBot + 8); ctx.lineTo(x + 24, standBot + 8); ctx.lineTo(x + 24, standBot + 40); ctx.lineTo(x + 12, standBot + 32); ctx.lineTo(x, standBot + 40); ctx.fill(); }
-    // floor
-    const fl = ctx.createLinearGradient(0, standBot, 0, H);
-    fl.addColorStop(0, '#e6cf9c'); fl.addColorStop(1, '#d2b47a');
-    ctx.fillStyle = fl; ctx.fillRect(-10, standBot + 8, W + 20, H);
     const P = this.positions(W, H);
-    // platforms
-    for (const side of ['me', 'foe']) {
-      const p = P[side]; const r = (side === 'me' ? 95 : 80) * P.s;
-      ctx.fillStyle = 'rgba(120,90,50,0.35)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r * 0.3, 0, 0, 7); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.x, p.y, r * 0.85, r * 0.25, 0, 0, 7); ctx.stroke();
-    }
+    const bgImg = window.__bg && window.__bg.arena;
+    if (bgImg) ctx.drawImage(bgImg, P.bg.ox, P.bg.oy, P.bg.w, P.bg.h);
+    else { ctx.fillStyle = '#e6cf9c'; ctx.fillRect(0, 0, W, H); }
     // dragons
     for (const side of ['foe', 'me']) {
       const f = this[side], o = this.off[side], p = P[side];
@@ -296,7 +270,7 @@ export class Battle {
       ctx.restore();
     }
     // trainers (small, behind)
-    if (this.foe.look) drawPlayer(ctx, P.foe.x + 90 * P.s, P.foe.y - 10 * P.s, resolveLook(this.foe.look), { dir: 'left', t: this.time, scale: 1.1 * P.s });
+    if (this.foe.look) drawNPC(ctx, this.foe.look, P.foe.x + 100 * P.s, P.foe.y - 6 * P.s, { facing: -1, t: this.time, scale: 1.6 * P.s });
     // fx
     for (const f of this.fx) {
       if (f.kind === 'proj') {
@@ -325,6 +299,10 @@ export class Battle {
       for (let i = 0; i < 7; i++) { ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.fillStyle = 'rgba(80,180,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + Math.sin(t * 10 + i) * 14 * s - i * 8 * s, y + Math.cos(t * 9 + i * 2) * 10 * s, (6 + i % 3 * 2) * s, 0, 7); ctx.fill(); ctx.stroke(); }
     } else if (el === 'nature') {
       for (let i = 0; i < 6; i++) { ctx.save(); ctx.translate(x + Math.sin(i * 1.7) * 18 * s - i * 6 * s, y + Math.cos(i * 2.3) * 14 * s); ctx.rotate(t * 12 + i); ctx.fillStyle = i % 2 ? '#5cc85a' : '#8ee06a'; ctx.beginPath(); ctx.ellipse(0, 0, 9 * s, 4 * s, 0, 0, 7); ctx.fill(); ctx.restore(); }
+    } else if (el !== 'storm') {
+      const col = ELEMENT_INFO[el]?.color || '#fff';
+      for (let i = 0; i < 7; i++) { ctx.fillStyle = i % 2 ? col : '#ffffff'; ctx.globalAlpha = 0.85 - i * 0.08; ctx.beginPath(); ctx.arc(x - (b.x - a.x) * i * 0.035 + Math.sin(t * 12 + i) * 6 * s, y + Math.cos(t * 10 + i) * 6 * s, (12 - i) * s, 0, 7); ctx.fill(); }
+      ctx.globalAlpha = 1;
     } else if (el === 'storm') {
       ctx.strokeStyle = '#fff59d'; ctx.lineWidth = 4 * s; ctx.lineJoin = 'round'; ctx.beginPath();
       const sx = a.x, sy = a.y - 40 * s; ctx.moveTo(sx, sy);

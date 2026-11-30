@@ -234,3 +234,6 @@ input { font-family: inherit; font-size: 18px; padding: 10px 14px; border-radius
   .act { width: calc((100vw - 64px) / 4); max-width: 80px; height: 64px; } .act .ai { font-size: 22px; } .act .al { font-size: 12px; }
   .joy-base { width: 110px; height: 110px; } #btn-a { width: 74px; height: 74px; }
 }
+.loading { color: #fff; font-size: 24px; font-weight: 700; text-shadow: 0 2px 0 rgba(90,42,16,0.8); }
+.egg-grid { grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 700px) { .egg-grid { grid-template-columns: repeat(3, 1fr); } }
