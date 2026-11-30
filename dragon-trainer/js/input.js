@@ -28,7 +28,7 @@ export function initInput(joyEl, knobEl, aBtn) {
     input.jx = d > 6 ? dx / R : 0; input.jy = d > 6 ? dy / R : 0; input.jm = m;
   };
   zone.addEventListener('pointerdown', e => {
-    pid = e.pointerId; zone.setPointerCapture(pid);
+    pid = e.pointerId; try { zone.setPointerCapture(pid); } catch (err) { /* capture is optional */ }
     const r = knobEl.parentElement.getBoundingClientRect();
     cx = r.left + r.width / 2; cy = r.top + r.height / 2;
     input.joyActive = true; move(e.clientX, e.clientY); e.preventDefault();
