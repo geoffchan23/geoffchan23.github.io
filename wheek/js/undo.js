@@ -56,6 +56,11 @@ function undoBuy() {
     }
     case "addin": delete G.owned["addin_" + r.id]; if (typeof LAB !== "undefined") LAB.adds[r.id] = false; break;
     case "sqslot": { const H = sqHome(); if (H.slots <= 2 || H.items[H.slots - 1]) return fail("Can't undo: a squishy is sitting in that spot!"); H.slots--; H.items.pop(); break; }
+    case "treat": {
+      const g = G.guineas.find(x => x.id === r.gid);
+      if (g && r.d) for (const k in r.d) { if (k === "energy") g.energy = clamp((g.energy ?? 100) - r.d[k], 0, 100); else g[k] = clamp((g[k] ?? 50) - r.d[k], 0, 100); }
+      break;
+    }
     case "recycle": {
       if (G.coins < r.price) return fail("Not enough coins to buy it back!");
       if (r.k === "inv") addItem(r.id, 1); else if (r.k === "own") G.owned[r.id] = 1; else if (r.k === "decor") G.owned[r.id] = (G.owned[r.id] || 0) + 1; else if (r.k === "sq") G.squishies[r.sq] = (G.squishies[r.sq] || 0) + 1;

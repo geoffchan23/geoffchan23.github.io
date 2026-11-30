@@ -100,7 +100,7 @@ function dailyCheck() {
   const y = dayKey(now() - DAY);
   G.daily.streak = G.daily.day === y ? (G.daily.streak || 0) + 1 : 1;
   G.daily.day = k; G.daily.spun = false; G.daily.earned = 0; G.daily.claimed = false;
-  const pool = shuffle(QUESTS.filter(q => !q.farm || G.farm.level > 0));
+  const pool = shuffle(QUESTS.filter(q => (!q.farm || G.farm.level > 0) && (q.k !== "outing" || (typeof WW !== "undefined" && Object.keys(WW.outings || {}).length))));
   const picked = []; for (const q of pool) { if (picked.length >= 3) break; if (!picked.some(p => p.k === q.k)) picked.push(q); }
   G.daily.quests = picked.map(q => ({ k: q.k, n: q.n, t: q.t, r: Math.round(q.r * keeperBonus()), have: 0, done: false }));
   if (G.flags.intro) queueEvent({ type: "daily" });

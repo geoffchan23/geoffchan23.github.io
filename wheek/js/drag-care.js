@@ -35,6 +35,19 @@ function lookAt(x) { const s = petSvg(); if (!s) return; const r = s.getBounding
 
 function dragMove(e) {
   if (!DRAG) return;
+  // a sideways swipe on the tray scrolls it instead of picking the item up
+  if (!DRAG.decided && !DRAG.scroll) {
+    const dx = e.clientX - DRAG.sx, dy = e.clientY - DRAG.sy;
+    if (Math.hypot(dx, dy) > 10) {
+      DRAG.decided = true;
+      const row = DRAG.btn.closest(".tray-in");
+      if (row && row.scrollWidth > row.clientWidth + 4 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        DRAG.scroll = { el: row, sl: row.scrollLeft }; row.style.scrollSnapType = "none";
+        DRAG.ghost.style.display = "none"; DRAG.btn.classList.remove("dragging");
+      }
+    }
+  }
+  if (DRAG.scroll) { DRAG.scroll.el.scrollLeft = DRAG.scroll.sl - (e.clientX - DRAG.sx); DRAG.x = e.clientX; DRAG.y = e.clientY; return; }
   const d = Math.hypot(e.clientX - DRAG.x, e.clientY - DRAG.y); DRAG.moved += d;
   moveGhost(e.clientX, e.clientY);
   const [gx, gy] = ghostPt(), g = DRAG.g, s = petSvg(); if (!s) return;
@@ -101,6 +114,7 @@ async function dragEnd(e) {
   const [gx, gy] = [D.x, D.y - (kind === "food" || kind === "pill" ? 46 : 30)];
   const back = () => { const [bx, by] = centerOf(btn); ghost.style.transition = "transform .3s ease-in, opacity .3s"; ghost.style.transform = `translate(${bx}px,${by}px) translate(-50%,-50%) scale(.5)`; ghost.style.opacity = 0; setTimeout(() => ghost.remove(), 320); };
   PA.busy = false;
+  if (D.scroll) { ghost.remove(); D.scroll.el.style.scrollSnapType = ""; return; }
   if (kind === "food" || kind === "pill") {
     if (D.near) {
       ghost.remove();
@@ -126,7 +140,17 @@ async function dragEnd(e) {
       if (D.moved < 12) dragHint(kind, btn); else toast("Keep scrubbing to make lots of bubbles!", "🧽");
     }
   }
-  renderSuggest();
+  renderSuggest(); trayCounts();
+}
+/* keep the open tray's counts ("x3", "5 messy bits") in step with the bag after a drag */
+function trayCounts() {
+  const tray = $("#tray"); if (!tray || tray.hidden) return;
+  const g = activeG();
+  $$(".tray-it[data-drag]", tray).forEach(b => {
+    const id = b.dataset.drag, sm = $("small", b); if (!sm) return;
+    if (id === "comb") { sm.textContent = tuftCount(g) ? tuftCount(g) + " messy bits" : "free"; return; }
+    const n = G.inv[id] || 0; sm.textContent = "x" + n; b.classList.toggle("out", n <= 0);
+  });
 }
 function dragHint(kind, btn) {
   const g = activeG();

@@ -19,7 +19,7 @@ function render() {
   const keepY = same ? scrollY : 0;
   const keepX = same ? $$(".tabs.scroll").map(t => t.scrollLeft) : [];
   if (viewCleanup) { try { viewCleanup(); } catch (e) { console.error(e); } viewCleanup = null; }
-  ROUTE.name = r.name; ROUTE.arg = r.arg; ROUTE.inGame = r.name === "play";
+  ROUTE.name = r.name; ROUTE.arg = r.arg; ROUTE.inGame = r.name === "play"; if (typeof OUT_STATE !== "undefined") { if (r.name === "home") OUT_STATE.companion = null; if (r.name !== "out" && r.name !== "play") OUT_STATE.arrived = null; }
   document.body.dataset.route = r.name;
   const view = $("#view");
   const fn = VIEWS[r.name] || VIEWS.home;
@@ -118,6 +118,7 @@ VIEWS.home = (el) => {
       ${act("care", "🪮", "Groom", 'data-tray="care"')}
       ${act("toy", "🧸", "Play", 'data-tray="toy"')}
       <button class="act games" data-homegames><span>🎮</span>Games</button>
+      ${Object.keys(WW.outings || {}).length ? `<button class="act out" data-goout><span>🚶</span>Go out</button>` : ""}
       <button class="act" id="dress"><span>👒</span>Dress</button>
     </section>
     <div class="sheet" id="tray" hidden></div>`;
@@ -128,6 +129,7 @@ VIEWS.home = (el) => {
   $("#dress", el).onclick = () => { play("click"); openWardrobe(g); };
   const pn = $("[data-powers]", el); if (pn) pn.onclick = () => { play("sparkle"); powerToast(g); };
   $("[data-deco]", el).onclick = () => { play("click"); bagTab = "decor"; go("bag"); };
+  const gout = $("[data-goout]", el); if (gout) gout.onclick = () => { play("click"); openOutings(g); };
   $("[data-homegames]", el).onclick = () => { play("click"); if (isAsleep(g)) { wakeUp(g, "action"); setTimeout(() => openHomeGames(g), 900); return; } openHomeGames(g); };
   const cr = $("#courier", el); if (cr) cr.onclick = () => openPackage(G.packages[0]);
   renderSuggest();
@@ -164,10 +166,10 @@ function tutMark(id) {
     saveSoon(); renderSuggest();
   }, 600);
 }
-const QUEST_GO = { squishhome: "home", comb: "home:care", homegame: "home:games", collect: "place/farm", build: "place/farm", squishy: "shop/boxes", pet: "home", play: "place/arcade", luck: "place/carnival", boop: "home", feed: "home:food", bath: "home:care", toy: "home:toy", earn: "place/arcade", package: "place/post", slime: "place/lab", box: "shop/boxes", poop: "place/farm", harvest: "place/farm" };
+const QUEST_GO = { outing: "home:out", squishhome: "home", comb: "home:care", homegame: "home:games", collect: "place/farm", build: "place/farm", squishy: "shop/boxes", pet: "home", play: "place/arcade", luck: "place/carnival", boop: "home", feed: "home:food", bath: "home:care", toy: "home:toy", earn: "place/arcade", package: "place/post", slime: "place/lab", box: "shop/boxes", poop: "place/farm", harvest: "place/farm" };
 function goQuest(k) {
   const r = QUEST_GO[k] || "map";
-  if (r.startsWith("home")) { const t = r.split(":")[1]; if (ROUTE.name !== "home") go("home"); if (t === "games") setTimeout(() => openHomeGames(activeG()), 400); else if (t) setTimeout(() => openTray(t, activeG()), ROUTE.name === "home" ? 50 : 350); else setTimeout(() => TUT[0].act(), 400); }
+  if (r.startsWith("home")) { const t = r.split(":")[1]; if (ROUTE.name !== "home") go("home"); if (t === "games") setTimeout(() => openHomeGames(activeG()), 400); else if (t === "out") setTimeout(() => openOutings(activeG()), 400); else if (t) setTimeout(() => openTray(t, activeG()), ROUTE.name === "home" ? 50 : 350); else setTimeout(() => TUT[0].act(), 400); }
   else go(r);
 }
 function suggestion() {
@@ -242,8 +244,12 @@ function openTray(cat, g) {
   const soapN = G.inv.soap || 0;
   const brush = cat === "care" ? `<button class="tray-it drag" data-drag="comb"><span class="ii">🪮</span><b>Comb</b><small>${tuftCount(g) ? tuftCount(g) + " messy bits" : "free"}</small></button><button class="tray-it drag ${soapN ? "" : "out"}" data-drag="soap"><span class="ii">🧽</span><b>Bubble Bath</b><small>x${soapN}</small></button>` : "";
   const pet = cat === "toy" ? `<button class="tray-it" data-tickle><span class="ii">🪶</span><b>Tickle</b><small>free</small></button>` : "";
-  tray.innerHTML = `<div class="sheet-hd"><b>${esc(title)}</b><span class="muted">${esc(how)}</span><button class="sheet-x" aria-label="Close">✕</button></div><div class="tray-in">${brush}${pet}${ids.map(id => `<button class="tray-it ${dragKind(id) ? "drag" : ""}" ${dragKind(id) ? `data-drag="${id}"` : `data-use="${id}"`}>${itemIcon(id)}<b>${esc(ITEM[id].name)}</b><small>x${G.inv[id]}</small></button>`).join("")}
-    ${!ids.length && cat !== "care" ? `<div class="tray-empty">No ${cat === "food" ? "food" : cat === "toy" ? "toys" : "care stuff"} in your bag! <button class="btn small" data-go="shop/squeakmart">Go shopping</button></div>` : ""}</div>`;
+  tray.innerHTML = `<div class="sheet-hd"><b>${esc(title)}</b><span class="muted">${esc(how)}</span><button class="sheet-x" aria-label="Close">✕</button></div><div class="tray-wrap"><button class="tray-arr l" data-tarr="-1" aria-label="Scroll left" hidden>◀</button><button class="tray-arr r" data-tarr="1" aria-label="Scroll right" hidden>▶</button><div class="tray-in">${brush}${pet}${ids.map(id => `<button class="tray-it ${dragKind(id) ? "drag" : ""}" ${dragKind(id) ? `data-drag="${id}"` : `data-use="${id}"`}>${itemIcon(id)}<b>${esc(ITEM[id].name)}</b><small>x${G.inv[id]}</small></button>`).join("")}
+    ${!ids.length && cat !== "care" ? `<div class="tray-empty">No ${cat === "food" ? "food" : cat === "toy" ? "toys" : "care stuff"} in your bag! <button class="btn small" data-go="shop/squeakmart">Go shopping</button></div>` : ""}</div></div>`;
+  const row = $(".tray-in", tray), arrL = $(".tray-arr.l", tray), arrR = $(".tray-arr.r", tray);
+  const arrows = () => { const max = row.scrollWidth - row.clientWidth; row.parentNode.classList.toggle("has-arr", max > 6 || row.parentNode.classList.contains("has-arr")); arrL.hidden = row.scrollLeft < 6; arrR.hidden = max < 6 || row.scrollLeft > max - 6; };
+  row.addEventListener("scroll", arrows, { passive: true }); requestAnimationFrame(arrows);
+  $$("[data-tarr]", tray).forEach(b => b.onclick = () => { play("click"); row.scrollBy({ left: +b.dataset.tarr * Math.max(110, row.clientWidth * .7), behavior: "smooth" }); });
   $$("[data-go]", tray).forEach(b => b.onclick = () => go(b.dataset.go));
   $(".sheet-x", tray).onclick = () => { play("click"); tray.hidden = true; };
   $$("[data-use]", tray).forEach(b => b.onclick = () => useItem(g, b.dataset.use, b));

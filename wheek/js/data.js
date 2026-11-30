@@ -241,6 +241,7 @@ const QUESTS = [
   { k: "bath", n: 2, t: "Give 2 bubble baths", r: 40 }, { k: "squishy", n: 1, t: "Buy a squishy at the Squishy Shop", r: 50 },
   { k: "comb", n: 3, t: "Comb out 3 messy fur tufts", r: 40 }, { k: "homegame", n: 2, t: "Play 2 games with your guinea at home", r: 60 }, { k: "collect", n: 1, t: "Collect coins from your farm shops", r: 50, farm: true }, { k: "build", n: 1, t: "Build something on your farm", r: 60, farm: true }, { k: "poop", n: 15, t: "Scoop 15 poops at the farm", r: 60, farm: true },
   { k: "harvest", n: 2, t: "Harvest 2 plants", r: 60, farm: true }, { k: "toy", n: 2, t: "Play with toys 2 times", r: 40 },
+  { k: "outing", n: 1, t: "Go on an outing with your guinea (tap 🚶 Go out)", r: 40 },
   { k: "squishhome", n: 10, t: "Squish the squishies on your home shelf 10 times", r: 40 },
 ];
 const STREAK_GIFTS = [

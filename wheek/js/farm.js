@@ -86,11 +86,12 @@ PLACE_VIEWS.farm = (el) => {
   const placing = FUI.mode === "place" ? FB[FUI.t] : null, moving = FUI.mode === "move" ? F.grid.find(s => s.id === FUI.moving) : null;
   el.innerHTML = placeHeader("farm") + `<div class="pad farm-pad">
     <div class="farm-bar">
-      <span class="fb-chip">🐹 ${herd.length}/${farmCapacity()}</span>
+      <span class="fb-chip ${herd.length >= farmCapacity() ? "full" : ""}">🐹 ${herd.length}/${farmCapacity()}${herd.length >= farmCapacity() ? " FULL" : ""}</span>
       <span class="fb-chip">🧺 ${F.hay} meals</span>
       <button class="btn small ${ready ? "green" : "white"}" data-collect ${ready ? "" : "disabled"}>💰 Collect ${ready ? fmt(ready * (eventOn("tips") ? 2 : 1)) : ""}</button>
       <button class="btn small pink" data-build>🔨 Build</button>
     </div>
+    ${!placing && !moving && herd.length >= farmCapacity() ? `<div class="card note farm-full">🏠 Your farm homes are full! Tap <b>🔨 Build</b> and pick a home for more guinea room.</div>` : ""}
     ${placing ? `<div class="place-banner"><span>Tap a <b>green square</b> to put your ${placing.ico} ${esc(placing.n)} there.</span> <button class="btn small white" data-cancel>Cancel</button></div>` : ""}
     ${moving ? `<div class="place-banner"><span>Tap a <b>green square</b> to move your ${FB[moving.t].ico} ${esc(FB[moving.t].n)}.</span> <button class="btn small white" data-cancel>Cancel</button></div>` : ""}
     <div class="farm-grid" id="fgrid" style="width:${tile * FARM_COLS}px;height:${H}px;--tile:${tile}px">
@@ -116,6 +117,7 @@ PLACE_VIEWS.farm = (el) => {
   $$("[data-s]", el).forEach(b => b.onclick = e => { e.stopPropagation(); if (FUI.mode) return; structTap(F.grid.find(s => s.id === b.dataset.s), b); });
   $$("[data-poop]", el).forEach(b => b.onclick = () => scoopPoop(b));
   wireUndo(el);
+  if (FUI.openBuild) { FUI.openBuild = false; setTimeout(buildSheet, 350); }
   return () => clearInterval(iv);
 };
 const landCost = () => 600 * Math.pow(1.6, (G.farm.rows - 10) / 2);
@@ -206,7 +208,7 @@ function structTap(s, btn) {
     const lv = s.lv || 1, st = Math.floor(shopStored(s));
     body += `<div class="card note shop-info"><div>Level <b>${lv}</b>/5 · earns <b>${fmt(shopRate(s))}</b> coins/hour</div><div>Holds up to ${shopCapH(s)} hours of coins (${fmt(shopRate(s) * shopCapH(s))}). Ready now: <b>${fmt(st)}</b></div>${b.perGuinea ? `<div>Farm guineas: ${farmList().length}</div>` : ""}</div>
       <div class="mrow"><button class="btn green" data-col ${st ? "" : "disabled"}>💰 Collect ${fmt(st * (eventOn("tips") ? 2 : 1))}</button>${lv < 5 ? `<button class="btn pink" data-up>⬆️ Upgrade ${COIN}${fmt(upgradeCost(s))}</button>` : `<span class="muted">Max level!</span>`}</div>
-      ${lv < 5 ? `<p class="muted">Upgrading makes it earn ${fmt(shopRate({ t: s.t, lv: lv + 1 }) - shopRate(s))} more per hour and hold 2 more hours.</p>` : ""}`;
+      ${lv < 5 ? `<p class="muted">Upgrading makes it earn ${fmt(shopRate({ t: s.t, lv: lv + 1 }) - shopRate(s))} more per hour and hold 2 more hours. (It doesn't add guinea room. Build a home for that!)</p>` : ""}`;
   }
   if (b.cap) body += `<p class="muted">Room for ${b.cap} guineas. Farm total: ${farmList().length}/${farmCapacity()}.</p>`;
   if (s.t === "hayrack") body += `<p class="mtext">🧺 ${F.hay} meals stored.</p><div class="mrow"><button class="btn green" data-hay>${has("haybale") ? `Add hay bale (${G.inv.haybale})` : `Buy hay bale ${COIN}${price(ITEM.haybale)}`}</button></div>`;

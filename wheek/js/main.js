@@ -17,7 +17,7 @@
     const h = hourIdx();
     if (h !== lastHour) { lastHour = h; refreshBadges(); if (ROUTE.name === "home" && !modalStack.length && $("#tray") && $("#tray").hidden) render(); }
   }, 30000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); if (!ROUTE.inGame && !modalStack.length) render(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); if (!ROUTE.inGame && ROUTE.name !== "out" && ROUTE.name !== "walk" && !modalStack.length) render(); } });
   addEventListener("pointerdown", () => getAC(), { once: true });
 
   startCloud();

@@ -136,7 +136,7 @@ VIEWS.map = (el) => {
 /* ---------- generic place page ---------- */
 function placeHeader(id, extra = "") {
   const p = PLACES[id] || { name: "Wandering Merchant", ico: "🧙‍♂️", color: "#e8dcff" };
-  return `<header class="place-hd" style="--pc:${p.color}"><button class="back" data-back aria-label="Back to map">◀ Map</button><span class="ph-ico">${p.ico}</span><h1>${esc(p.name)}</h1>${extra}</header>`;
+  return `<header class="place-hd" style="--pc:${p.color}"><button class="back" data-back aria-label="Back to map">◀ Map</button><span class="ph-ico">${p.ico}</span><h1>${esc(p.name)}</h1>${extra}</header>${typeof companionHTML === "function" ? companionHTML() : ""}`;
 }
 function wireCommon(el) {
   $$("[data-back]", el).forEach(b => b.onclick = () => { play("click"); go("map"); });
@@ -234,6 +234,16 @@ function buy(id, p, btn, shop) {
 }
 
 /* ---------- ADOPTION CENTER ---------- */
+async function noRoomHelp() {
+  play("buzz");
+  if (!G.farm.level) {
+    if (await confirmBox("Your hutch is full!", `Your hutch fits ${HUTCH_CAP} guineas. Buy the <b>Guinea Farm</b> to get room for more!`, "Go to the farm", "OK")) go("place/farm");
+    return;
+  }
+  const y = await confirmBox("No room for more guineas!", `Hutch <b>${hutchList().length}/${HUTCH_CAP}</b> · Farm <b>${farmList().length}/${farmCap()}</b><br><br>To fit more guineas, build a <b>home</b> at the farm: 🏠 Cozy Hutch (+4), 🏡 Cottage (+8), 🏘️ Village (+20) or 🏰 Palace (+40).<br><br><small>Upgrading farm shops and buying land don't add guinea room.</small>`, "🔨 Build a home", "OK");
+  if (y) { FUI.tab = "home"; FUI.openBuild = true; go("place/farm"); }
+}
+
 PLACE_VIEWS.adopt = (el) => {
   const st = adoptStock();
   const left = Math.ceil(((Math.floor(now() / (3 * HOUR)) + 1) * 3 * HOUR - now()) / MIN);
@@ -247,18 +257,18 @@ PLACE_VIEWS.adopt = (el) => {
       <small>${esc(coatName(o.genes))} · ${esc(PERSONALITIES[o.pers].n)}</small>${tierChip(o)}${powersOf(o).length ? `<small class="ad-pw">⚡ ${powersOf(o).map(k => POWERS[k].ico + " " + esc(POWERS[k].n)).join(", ")}</small>` : ""}
       ${sold ? `<span class="si-own">Adopted! 💕</span>` : `<button class="btn small green" data-adopt="${i}">${COIN} ${fmt(o.price)}</button>`}</div>`; }).join("")}</div>
     ${G.nursery.length ? `<h2 class="sec">Nursery (${G.nursery.length})</h2><p class="muted">These babies were born when your homes were full. Make room, then bring them home!</p><div class="adopt-grid">${G.nursery.map((b, i) => `<div class="ad-card" style="--tc:${TIERS[tierOf(b)].c}"><div class="ad-art">${guineaSVG(b, { size: 100 })}</div><b>${esc(b.name)}</b> ${sexIco(b)}<small>${esc(coatName(b.genes))}</small>${tierChip(b)}<button class="btn small green" data-claim="${i}">Bring home</button><button class="btn small white" data-rehomen="${i}">Rehome +${rehomeValue(b)}</button></div>`).join("")}</div>` : ""}
-    <div class="card note"><b>Need space?</b> Rehome a guinea from its page in Guineas. Auntie Clover finds them a loving family and the family sends you a thank-you gift of coins. ${G.farm.level ? "" : "Or buy the <b>Guinea Farm</b> for room for 8 more!"}</div>
+    <div class="card note"><b>Need space?</b> Rehome a guinea from its page in Guineas. Auntie Clover finds them a loving family and the family sends you a thank-you gift of coins. ${G.farm.level ? "Or build another home (🏠 🏡 🏘️ 🏰) at the farm for more room." : "Or buy the <b>Guinea Farm</b> for room for 4 more, and build homes there for lots more!"}</div>
   </div>`;
   wireCommon(el);
   $$("[data-adopt]", el).forEach(b => b.onclick = async () => {
     const o = st.list[+b.dataset.adopt]; const home = freeHome();
-    if (!home) { play("buzz"); toast(G.farm.level ? "No room! Upgrade your farm or rehome someone." : "Your hutch is full! Buy the Guinea Farm for more room.", "🏠"); return; }
+    if (!home) return noRoomHelp();
     if (!(await confirmBox(`Adopt ${esc(o.name)}?`, `${esc(o.name)} (${SEX[o.sex].n}, ${esc(coatName(o.genes))}) will live in your ${home}. Costs ${fmt(o.price)} coins.`, "Adopt!", "Not yet"))) return;
     if (!spendCoins(o.price)) return;
     st.sold[o.key] = 1; const g = adoptGuinea(o, home); recordBuy({ type: "adopt", gid: g.id, key: o.key, price: o.price, name: g.name + " (adopted)" }); play("fanfare"); confetti(innerWidth / 2, innerHeight / 2, 80);
     toast(`${g.name} moved into your ${home}!`, "🏠"); render();
   });
-  $$("[data-claim]", el).forEach(b => b.onclick = () => { const home = freeHome(); if (!home) { play("buzz"); toast("Still no room! Rehome someone or upgrade the farm.", "🏠"); return; } const g = G.nursery.splice(+b.dataset.claim, 1)[0]; g.home = home; G.guineas.push(g); play("wheek"); toast(`${g.name} came home!`, "🏠"); saveSoon(); render(); });
+  $$("[data-claim]", el).forEach(b => b.onclick = () => { const home = freeHome(); if (!home) return noRoomHelp(); const g = G.nursery.splice(+b.dataset.claim, 1)[0]; g.home = home; G.guineas.push(g); play("wheek"); toast(`${g.name} came home!`, "🏠"); saveSoon(); render(); });
   $$("[data-rehomen]", el).forEach(b => b.onclick = async () => { const g = G.nursery[+b.dataset.rehomen]; if (!(await confirmBox(`Rehome ${esc(g.name)}?`, `Auntie Clover will find ${esc(g.name)} a loving family. They'll send you ${rehomeValue(g)} coins as a thank-you.`, "Find a family", "Keep"))) return; G.nursery.splice(+b.dataset.rehomen, 1); addCoins(rehomeValue(g), b); play("heart"); render(); });
 };
 

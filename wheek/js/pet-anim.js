@@ -25,8 +25,8 @@ function paInit(g) {
 function paStop() { PA.live++; clearTimeout(PA.idleT); clearTimeout(PA.blinkT); stopPurr(); PA.el = null; }
 
 /* ---------- geometry ---------- */
-function roomRect() { return PA.room.getBoundingClientRect(); }
-function partPt(sel, fy = .5) { const s = petSvg(); const e = s && s.querySelector(sel); if (!e) { const r = PA.el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * .6]; } const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * fy]; }
+function roomRect() { return PA.room ? PA.room.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }; }
+function partPt(sel, fy = .5) { const s = petSvg(); const e = s && s.querySelector(sel); if (!e) { const r = PA.el ? PA.el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 }; return [r.left + r.width / 2, r.top + r.height * .6]; } const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * fy]; }
 function mouthVP() {
   const s = petSvg(); if (!s) return partPt(".mouth", .6);
   for (const sel of [".mouth", ".mouth-open"]) { const e = s.querySelector(sel), r = e && e.getBoundingClientRect(); if (r && r.width > 0) return [r.left + r.width / 2, r.top + r.height * (sel === ".mouth" ? .6 : .5)]; }
