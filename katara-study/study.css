@@ -215,3 +215,36 @@ textarea.sa-input { overflow: hidden; min-height: 3.6em; }
 .mg2-h { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; white-space: nowrap; }
 .mg2-h svg { width: 18px; height: 18px; }
 .mg2-sub { font-size: .78rem; color: var(--cocoa2); }
+
+/* ---------- French ---------- */
+.fr { color: #3f5fa8; }
+.list-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.list-pick > span { font-weight: 700; }
+.fr-word { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.fr-word .fr { font-size: clamp(1.7rem, 7vw, 2.4rem); font-weight: 700; line-height: 1.1; }
+.q-prompt.en { font-size: clamp(1.5rem, 6vw, 2rem); font-weight: 700; }
+.g { background: #eef2ff; color: #3f5fa8; border: 2px solid #b9c6ef; border-radius: 999px; padding: 1px 10px; font-size: .8rem; font-weight: 700; }
+.speak-fr { width: 40px; height: 40px; border-radius: 50%; background: #dfe8ff; border: 2.5px solid var(--cocoa); box-shadow: 0 3px 0 var(--cocoa); display: inline-grid; place-items: center; flex: none; vertical-align: middle; }
+.speak-fr svg { width: 24px; height: 24px; }
+.speak-fr:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--cocoa); }
+.why .speak-fr { width: 30px; height: 30px; margin: 0 4px; box-shadow: 0 2px 0 var(--cocoa); } .why .speak-fr svg { width: 18px; height: 18px; }
+.small-btn.speak-fr { width: auto; height: auto; border-radius: 999px; padding: 8px 16px; background: #dfe8ff; margin-top: 10px; }
+.also { margin-top: 4px; font-size: .88rem; color: var(--cocoa2); }
+.note { margin-top: 4px; font-size: .88rem; background: #fff6d2; border-radius: 8px; padding: 3px 8px; }
+.opt .otx.fr { font-weight: 700; }
+.m-row .m-def.fr { font-weight: 700; font-size: 1.05rem; }
+.m-row { grid-template-columns: 30px 1fr auto; }
+.mw .na { color: #b3a397; font-style: italic; }
+.mw small { color: var(--cocoa2); font-weight: 500; }
+.fc-flag { display: flex; width: 54px; height: 10px; border-radius: 4px; overflow: hidden; margin-bottom: 10px; border: 2px solid var(--cocoa); }
+.fc-flag i { flex: 1; } .fc-flag i:nth-child(1) { background: #3f5fa8; } .fc-flag i:nth-child(2) { background: #fff; } .fc-flag i:nth-child(3) { background: #e5484d; }
+.scr-cards .face h2 { font-size: clamp(1.8rem, 8vw, 2.6rem); text-align: center; margin: 4px 0; }
+.scr-cards .face.back { justify-content: center; align-items: center; text-align: center; }
+.scr-cards .face.back .why { text-align: left; }
+.fc-list { font-weight: 700; }
+/* French matching rows: French word, then the answer box (and any correction) underneath */
+.m-row { grid-template-columns: 30px 1fr; }
+.m-row .m-def.fr { grid-column: 2; }
+.m-row .m-slot { grid-column: 2; justify-self: start; }
+.m-row .m-fix { grid-column: 2; }
+@media (min-width: 561px) { .m-row { grid-template-columns: 30px minmax(0, 1fr) auto; } .m-row .m-slot { grid-column: 3; } .m-row .m-fix { grid-column: 2 / -1; } }

@@ -5,7 +5,7 @@ import { sfx, music } from './audio.js';
 import { confetti, rain, sparkle, floatText, centerOf, wait } from './fx.js';
 import { TERMS, T, GROUPS } from './content.js';
 import { makeQuestion, shuffle } from './questions.js';
-import { makeQuizRun } from '../../katara-study/js/items.js';
+import { makeQuizRun } from './science-sets.js';
 import { $, $$, go, register, topbar, esc } from './ui.js';
 
 const NQ = 10;

@@ -61,7 +61,7 @@ register('hub', (root) => {
     <div class="hub-menu">
       <button class="menu-card mc-study" data-go="study">
         <div class="mc-art">${mochi({ mood: 'happy', glasses: true, hat: false })}</div>
-        <div class="mc-text"><b>Test Prep</b><small>Practice tests just like the real one. Earn coins for your kitchen!</small></div>
+        <div class="mc-text"><b>French Test Prep</b><small>Practice your French words. Earn coins for your kitchen!</small></div>
       </button>
       <button class="menu-card mc-rush" data-go="rushmap">
         <div class="mc-art">${food('ramen')}${food('cupcake')}</div>

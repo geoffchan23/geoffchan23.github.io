@@ -1,7 +1,7 @@
 {
-  "name": "Katara's Test Prep",
-  "short_name": "Test Prep",
-  "description": "Practice tests, drills and flashcards for Katara's ecosystems science test.",
+  "name": "Katara's French Prep",
+  "short_name": "French Prep",
+  "description": "Practice tests, drills and flashcards for Katara's French vocabulary.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
