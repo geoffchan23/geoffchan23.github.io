@@ -1,31 +1,22 @@
 {
-  "generatedAt": "2026-12-01T15:04:59Z",
+  "generatedAt": "2026-12-01T16:05:18Z",
   "last24h": {
-    "totalTokens": 1846706876,
-    "costUsd": 1737.2945149000022,
+    "totalTokens": 1859975862,
+    "costUsd": 1747.317709500002,
     "byModel": {
-      "claude-opus-5-5": 1680110927,
+      "claude-opus-5-5": 1692650442,
       "<synthetic>": 0,
-      "claude-haiku-5-5": 192047,
+      "claude-haiku-5-5": 921518,
       "claude-sonnet-5-5": 166403902
     }
   },
   "hourly": [
     {
-      "t": "2026-11-24T15:00:00Z",
-      "tokens": 13270164,
-      "costUsd": 10.847497950000003,
-      "byModel": {
-        "claude-haiku-5-5": 2757543,
-        "claude-opus-5-5": 10512621
-      }
-    },
-    {
       "t": "2026-11-24T16:00:00Z",
-      "tokens": 19117102,
-      "costUsd": 16.223269749999996,
+      "tokens": 17619712,
+      "costUsd": 14.951405250000002,
       "byModel": {
-        "claude-opus-5-5": 19117102
+        "claude-opus-5-5": 17619712
       }
     },
     {
@@ -750,18 +741,19 @@
     },
     {
       "t": "2026-12-01T14:00:00Z",
-      "tokens": 3982316,
-      "costUsd": 5.00848775,
+      "tokens": 4088504,
+      "costUsd": 5.072206749999999,
       "byModel": {
-        "claude-opus-5-5": 3982316
+        "claude-opus-5-5": 4088504
       }
     },
     {
       "t": "2026-12-01T15:00:00Z",
-      "tokens": 362402,
-      "costUsd": 0.2805925,
+      "tokens": 16393485,
+      "costUsd": 14.374050350000001,
       "byModel": {
-        "claude-opus-5-5": 362402
+        "claude-haiku-5-5": 729471,
+        "claude-opus-5-5": 15664014
       }
     }
   ],
@@ -3393,11 +3385,11 @@
     },
     {
       "t": "2026-12-01",
-      "tokens": 1256615263,
-      "costUsd": 1219.481695149996,
+      "tokens": 1272752534,
+      "costUsd": 1233.6388719999943,
       "byModel": {
-        "claude-opus-5-5": 1090019314,
-        "claude-haiku-5-5": 192047,
+        "claude-haiku-5-5": 921518,
+        "claude-opus-5-5": 1105427114,
         "<synthetic>": 0,
         "claude-sonnet-5-5": 166403902
       }
