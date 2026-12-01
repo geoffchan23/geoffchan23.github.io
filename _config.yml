@@ -20,6 +20,7 @@ exclude:
   - _art/README.md
   - CLAUDE.md
   - .claude/
+  - katara-study/drawing-test/
   - Gemfile
   - Gemfile.lock
 
