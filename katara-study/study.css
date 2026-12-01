@@ -248,3 +248,8 @@ textarea.sa-input { overflow: hidden; min-height: 3.6em; }
 .m-row .m-slot { grid-column: 2; justify-self: start; }
 .m-row .m-fix { grid-column: 2; }
 @media (min-width: 561px) { .m-row { grid-template-columns: 30px minmax(0, 1fr) auto; } .m-row .m-slot { grid-column: 3; } .m-row .m-fix { grid-column: 2 / -1; } }
+
+.real-test { display: grid; gap: 4px; margin-top: 12px; text-decoration: none; color: inherit; background: linear-gradient(150deg, #e6dcff, #d1c2ff); border: 3px solid var(--cocoa); border-radius: 22px; box-shadow: 0 6px 0 var(--cocoa); padding: 14px 16px; }
+.real-test b { font-size: 1.3rem; } .real-test small { color: var(--cocoa2); }
+.rt-tag { justify-self: start; background: var(--cocoa); color: #fff; font-size: .75rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.real-test:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--cocoa); }

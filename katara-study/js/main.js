@@ -49,6 +49,10 @@ register('home', (root) => {
       <div class="tc-art">${food(L === 'all' ? 'croissant' : LISTS[L].food)}</div>
     </button>
 
+    <a class="real-test" href="https://claude.ai/artifact/TGaqQSGGvh3ffYv6thD3CH" target="_blank" rel="noopener">
+      <span class="rt-tag">New · real test format</span><b>Practice test with drawing</b>
+      <small>Picture word bank, draw the sentence (Mochi marks it), two choices, multiple choice. Opens in Claude.</small></a>
+
     <h3 class="h-sec">Practice</h3>
     <div class="drills">${DRILLS.map(d => `<button class="drill-card" data-drill="${d.k}" style="--c:${d.color}"><span class="dc-badge">${d.badge}</span><b>${d.name}</b><small>${d.sub}</small></button>`).join('')}</div>
     <div class="extras">

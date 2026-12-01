@@ -21,6 +21,7 @@ exclude:
   - CLAUDE.md
   - .claude/
   - dragon-trainer/dev/
+  - katara-study/drawing-test/
   - Gemfile
   - Gemfile.lock
 
