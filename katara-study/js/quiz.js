@@ -1,73 +1,80 @@
-// Renders one test item. mode 'test' = just record answers (like the real test);
-// mode 'drill' = check right away and explain.
+// Renders one question. mode 'test' records answers only (like the real test);
+// mode 'drill' checks right away and teaches.
 import { mochi } from '../../katara-kitchen/js/art.js';
-import { T } from '../../katara-kitchen/js/content.js';
 import { record } from '../../katara-kitchen/js/state.js';
 import { sfx } from '../../katara-kitchen/js/audio.js';
 import { sparkle, centerOf } from '../../katara-kitchen/js/fx.js';
 import { esc } from '../../katara-kitchen/js/ui.js';
-import { checkTerm, checkList, checkExplain, grade, correctText } from './items.js';
+import { BY, enLabel, checkWrite } from './french.js';
+import { grade, correctText } from './items.js';
 
-const KICKER = { mc: 'Multiple Choice', tf: 'True or False', 'sa-term': 'Short Answer · Write the word', 'sa-list': 'Short Answer · Give examples', 'sa-explain': 'Short Answer · Explain', match: 'Matching' };
-const L = 'ABCD';
 const $ = (s, r) => r.querySelector(s), $$ = (s, r) => [...r.querySelectorAll(s)];
+const KICKER = { write: 'Write it in English', mc: 'What does it mean?', rev: 'Which French word?', match: 'Matching' };
+let _q = 0; const uid = () => `${Date.now().toString(36)}${++_q}`;
 
-export function explainHTML(item) {
-  const t = item.termId && T[item.termId];
-  let h = '';
-  if (item.type === 'tf' && item.fix) h += `<p class="fix"><b>Why:</b> ${esc(item.fix)}</p>`;
-  if (t) h += `<div class="why"><span class="why-m">${mochi({ mood: 'happy', glasses: true, hat: false })}</span><div><b>${t.term}</b>: ${esc(t.def)}.<br><i>${esc(t.tip)}</i></div></div>`;
-  return h;
+// Say a French word out loud (Canadian French voice if the device has one)
+export function sayFrench(text) {
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/\(e\)/g, ''));
+    const v = speechSynthesis.getVoices(); u.voice = v.find(x => /fr[-_]CA/i.test(x.lang)) || v.find(x => /^fr/i.test(x.lang)) || null;
+    u.lang = u.voice ? u.voice.lang : 'fr-CA'; u.rate = 0.85; speechSynthesis.speak(u);
+  } catch { /* no speech on this device */ }
+}
+const speakBtn = (fr) => `<button class="speak-fr" data-fr="${esc(fr)}" aria-label="Hear it in French"><svg viewBox="0 0 40 40"><path d="M7,15 h6 l8,-7 v24 l-8,-7 h-6z" fill="#fff" stroke="#5a3d36" stroke-width="2.6" stroke-linejoin="round"/><path d="M26,14 q4,6 0,12 M30,10 q8,10 0,20" fill="none" stroke="#5a3d36" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
+const wireSpeak = (root) => $$('.speak-fr', root).forEach(b => b.onclick = (e) => { e.stopPropagation(); sayFrench(b.dataset.fr); });
+
+export function teachHTML(id) {
+  const w = BY[id];
+  const also = [w.en, ...w.ok].filter((x, i, a) => a.indexOf(x) === i).slice(0, 5);
+  return `<div class="why"><span class="why-m">${mochi({ mood: 'happy', glasses: true, hat: false })}</span><div>
+    <b class="fr">${esc(w.fr)}</b>${speakBtn(w.fr)} = <b>${esc(enLabel(id))}</b>${w.g ? ` <small>(${w.g === 'm' ? 'masculine: for a boy or man' : 'feminine: for a girl or woman'})</small>` : ''}
+    ${also.length > 1 ? `<div class="also">Also right: ${also.map(esc).join(', ')}</div>` : ''}
+    ${w.note ? `<div class="note">${esc(w.note)}</div>` : ''}</div></div>`;
 }
 
-let _q = 0; const uidq = () => `${Date.now().toString(36)}${++_q}`;
 export function renderItem(el, item, { mode = 'drill', onChange = () => { }, onDone = () => { } } = {}) {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   const drill = mode === 'drill';
-  el.innerHTML = `<div class="q-card q-${item.type}">
-    <div class="q-kicker">${KICKER[item.type]}</div>
-    ${item.type === 'match' ? '' : `<div class="q-prompt">${item.type === 'sa-term' ? `<small>Write the vocabulary word that matches:</small>` : ''}${esc(item.prompt)}</div>`}
-    <div class="q-body"></div>
-    <div class="q-feedback hidden"></div>
-  </div>`;
+  const w = item.id && BY[item.id];
+  const head = item.type === 'match' ? '' : item.type === 'rev'
+    ? `<div class="q-prompt en">${esc(item.prompt)}</div>`
+    : `<div class="q-prompt fr-word"><span class="fr">${esc(item.prompt)}</span>${speakBtn(item.prompt)}${w.g ? `<small class="g">${w.g === 'm' ? 'masculine' : 'feminine'}</small>` : ''}</div>`;
+  el.innerHTML = `<div class="q-card q-${item.type}"><div class="q-kicker">${KICKER[item.type]}</div>${head}<div class="q-body"></div><div class="q-feedback hidden"></div></div>`;
   const body = $('.q-body', el), fb = $('.q-feedback', el);
   let locked = false;
 
   const finish = (ok, extra = '') => {
     locked = true;
-    const g = grade(item);
-    if (item.type !== 'match') record(item.termId, !!ok);
+    record(item.id, !!ok);
     sfx(ok ? 'correct' : 'wrong');
-    if (ok) { const c = centerOf(el.querySelector('.q-card')); sparkle(c.x, c.y - 40, 12); }
+    if (ok) { const c = centerOf($('.q-card', el)); sparkle(c.x, c.y - 40, 12); }
     fb.className = 'q-feedback ' + (ok ? 'good' : 'bad');
-    fb.innerHTML = `<div class="fb-head">${ok ? pick(['Correct!', 'Yes! Nice!', 'You got it!', 'Perfect!']) : 'Not quite'}</div>
-      ${extra}${!ok && item.type !== 'sa-explain' && item.type !== 'match' ? `<p class="fb-ans">Answer: <b>${esc(correctText(item))}</b></p>` : ''}
-      ${explainHTML(item)}
+    fb.innerHTML = `<div class="fb-head">${ok ? pick(['Correct!', 'Oui! Bravo!', 'Super!', 'Parfait!', 'You got it!']) : 'Not quite'}</div>
+      ${extra}${!ok ? `<p class="fb-ans">Answer: <b>${esc(correctText(item))}</b></p>` : ''}${teachHTML(item.id)}
       <button class="big-btn next">Next ›</button>`;
-    $('.next', fb).onclick = () => { sfx('tap'); onDone(g); };
+    wireSpeak(fb);
+    $('.next', fb).onclick = () => { sfx('tap'); onDone(grade(item)); };
     setTimeout(() => fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
   };
 
-  if (item.type === 'mc' || item.type === 'tf') {
-    const opts = item.type === 'mc' ? item.options.map(o => o.label) : ['True', 'False'];
-    body.innerHTML = `<div class="opts ${item.type === 'tf' ? 'tf' : ''}">${opts.map((o, i) => `<button class="opt ${item.resp === (item.type === 'tf' ? i === 0 : i) ? 'sel' : ''}" data-i="${i}"><span class="ol">${item.type === 'tf' ? (i ? 'F' : 'T') : L[i]}</span><span class="otx">${esc(o)}</span></button>`).join('')}</div>`;
+  if (item.type === 'mc' || item.type === 'rev') {
+    body.innerHTML = `<div class="opts">${item.options.map((o, i) => `<button class="opt ${item.resp === i ? 'sel' : ''}" data-i="${i}"><span class="ol">${'ABCD'[i]}</span><span class="otx ${item.type === 'rev' ? 'fr' : ''}">${esc(o.label)}</span></button>`).join('')}</div>`;
     $$('.opt', body).forEach(b => b.onclick = () => {
       if (locked) return;
-      const i = +b.dataset.i;
-      item.resp = item.type === 'tf' ? i === 0 : i;
+      const i = +b.dataset.i; item.resp = i;
       $$('.opt', body).forEach(x => x.classList.toggle('sel', x === b));
       sfx('tap'); onChange();
       if (drill) {
-        const ok = grade(item).pts === 1;
-        const right = item.type === 'tf' ? (item.answer ? 0 : 1) : item.options.findIndex(o => o.correct);
+        const right = item.options.findIndex(o => o.correct), ok = i === right;
         $$('.opt', body).forEach((x, k) => { x.classList.toggle('right', k === right); x.classList.toggle('wrong', k === i && !ok); x.disabled = true; });
         finish(ok);
       }
     });
   }
 
-  else if (item.type === 'sa-term') {
-    body.innerHTML = `<input class="sa-input" type="text" name="ans-${uidq()}" id="ans-${uidq()}" placeholder="Type the word..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="${esc(item.resp || '')}">
+  else if (item.type === 'write') {
+    body.innerHTML = `<input class="sa-input" type="text" name="ans-${uid()}" id="ans-${uid()}" placeholder="Type the English..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
       ${drill ? `<div class="sa-actions"><button class="small-btn ghost hint">Hint</button><button class="big-btn check">Check</button></div>` : ''}`;
     const inp = $('input', body);
     inp.value = item.resp || ''; // set explicitly: Safari can carry text over from the previous box
@@ -76,15 +83,12 @@ export function renderItem(el, item, { mode = 'drill', onChange = () => { }, onD
       let hints = 0;
       $('.hint', body).onclick = () => {
         hints++; sfx('tap');
-        const w = item.display;
-        const shown = w.split(' ').map((p, k) => p.split('').map((c, j) => (j < hints ? c : '_')).join(' ')).join('   ');
-        $('.hint', body).textContent = shown;
+        $('.hint', body).textContent = w.en.split('').map((c, j) => (/[a-z]/i.test(c) && j >= hints ? '_' : c)).join(' ');
       };
       const check = () => {
         if (locked || !inp.value.trim()) return;
-        const r = checkTerm(item, inp.value); inp.disabled = true;
-        inp.classList.add(r.ok ? 'ok' : 'no');
-        finish(r.ok, r.ok && !r.exact ? `<p class="fb-ans">Watch the spelling: <b>${esc(item.display)}</b></p>` : r.close ? `<p class="fb-ans">So close! Check the spelling.</p>` : '');
+        const r = checkWrite(item.id, inp.value); inp.disabled = true; inp.classList.add(r.ok ? 'ok' : 'no');
+        finish(r.ok, r.ok && !r.exact ? `<p class="fb-ans">Watch the spelling: <b>${esc(w.en)}</b></p>` : r.otherWord ? `<p class="fb-ans">That's the meaning of a different word on your list.</p>` : r.partly ? `<p class="fb-ans">Part of your answer is right, but not all of it. Only write meanings you're sure of.</p>` : '');
       };
       $('.check', body).onclick = check;
       inp.onkeydown = (e) => { if (e.key === 'Enter') check(); };
@@ -92,41 +96,17 @@ export function renderItem(el, item, { mode = 'drill', onChange = () => { }, onD
     }
   }
 
-  else if (item.type === 'sa-list' || item.type === 'sa-explain') {
-    body.innerHTML = `<textarea class="sa-input" name="ans-${uidq()}" autocomplete="off" rows="${item.type === 'sa-explain' ? 4 : 2}" placeholder="${item.type === 'sa-explain' ? 'Write your answer in full sentences...' : 'Type your examples...'}" spellcheck="true">${esc(item.resp || '')}</textarea>
-      ${drill ? `<div class="sa-actions"><button class="big-btn check">Check</button></div>` : ''}
-      ${item.type === 'sa-explain' ? `<p class="sa-tip">Tip: use the vocabulary words in your answer, just like on the test.</p>` : ''}`;
-    const ta = $('textarea', body);
-    ta.value = item.resp || '';
-    const grow = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 6 + 'px'; };
-    ta.oninput = () => { item.resp = ta.value; grow(); onChange(); };
-    requestAnimationFrame(grow);
-    if (drill) {
-      $('.check', body).onclick = () => {
-        if (locked || !ta.value.trim()) return;
-        ta.disabled = true;
-        if (item.type === 'sa-list') {
-          const r = checkList(item, ta.value);
-          finish(r.ok, `<p class="fb-ans">${r.found.length ? `I found: <b>${r.found.join(', ')}</b>. ` : ''}${r.ok ? '' : `You need ${item.need}.`}</p>`);
-        } else {
-          selfCheck(fb, item, ta.value, (ok) => { item.self = ok; finish(ok, `<p class="fb-ans"><b>Model answer:</b> ${esc(item.model)}</p>`); });
-        }
-      };
-    }
-  }
-
   else if (item.type === 'match') {
     item.resp = item.resp || {};
-    let sel = null; // selected row index
+    let sel = null;
     const draw = () => {
       const used = new Set(Object.values(item.resp));
-      body.innerHTML = `<p class="m-help">Tap a definition, then tap the word that matches it. Tap a filled box to clear it.</p>
-        <div class="bank">${item.bank.map(id => `<button class="chip-w ${used.has(id) ? 'used' : ''}" data-id="${id}">${T[id].term}</button>`).join('')}</div>
-        <ol class="m-rows">${item.pairs.map((p, i) => `<li class="m-row ${sel === i ? 'sel' : ''}" data-i="${i}">
-          <span class="m-num">${i + 1}</span>
-          <span class="m-slot ${item.resp[i] ? 'filled' : ''}">${item.resp[i] ? T[item.resp[i]].term : '______'}</span>
-          <span class="m-def">${esc(p.def)}</span></li>`).join('')}</ol>
-        ${drill ? `<div class="sa-actions"><button class="big-btn check" ${Object.keys(item.resp).length < item.pairs.length ? 'disabled' : ''}>Check my matches</button></div>` : ''}`;
+      body.innerHTML = `<p class="m-help">Tap a French word, then tap its English meaning. Tap a filled box to clear it.</p>
+        <div class="bank">${item.bank.map(id => `<button class="chip-w ${used.has(id) ? 'used' : ''}" data-id="${id}">${esc(enLabel(id))}</button>`).join('')}</div>
+        <ol class="m-rows">${item.ids.map((id, i) => `<li class="m-row ${sel === i ? 'sel' : ''}" data-i="${i}">
+          <span class="m-num">${i + 1}</span><span class="m-def fr">${esc(BY[id].fr)}</span>
+          <span class="m-slot ${item.resp[i] ? 'filled' : ''}">${item.resp[i] ? esc(enLabel(item.resp[i])) : '______'}</span></li>`).join('')}</ol>
+        ${drill ? `<div class="sa-actions"><button class="big-btn check" ${Object.keys(item.resp).length < item.ids.length ? 'disabled' : ''}>Check my matches</button></div>` : ''}`;
       $$('.m-row', body).forEach(r => r.onclick = (e) => {
         if (locked) return;
         const i = +r.dataset.i;
@@ -136,54 +116,34 @@ export function renderItem(el, item, { mode = 'drill', onChange = () => { }, onD
       $$('.chip-w', body).forEach(c => c.onclick = () => {
         if (locked) return;
         const id = c.dataset.id;
-        let target = sel;
-        if (target == null) target = item.pairs.findIndex((_, i) => !item.resp[i]);
+        let target = sel != null ? sel : item.ids.findIndex((_, i) => !item.resp[i]);
         if (target < 0) return;
         for (const k of Object.keys(item.resp)) if (item.resp[k] === id) delete item.resp[k];
         item.resp[target] = id; sfx('pop');
-        const next = item.pairs.findIndex((_, i) => !item.resp[i]);
-        sel = next >= 0 ? next : null;
+        const next = item.ids.findIndex((_, i) => !item.resp[i]); sel = next >= 0 ? next : null;
         onChange(); draw();
       });
       const ck = $('.check', body);
       if (ck) ck.onclick = () => {
         if (locked) return;
-        locked = true; el.querySelector('.q-card').classList.add('checked');
-        let pts = 0;
+        locked = true; $('.q-card', el).classList.add('checked');
+        let n = 0;
         $$('.m-row', body).forEach((r, i) => {
-          const ok = item.resp[i] === item.pairs[i].termId; if (ok) pts++;
-          record(item.pairs[i].termId, ok);
-          r.classList.add(ok ? 'right' : 'wrong');
-          if (!ok) r.insertAdjacentHTML('beforeend', `<span class="m-fix">Answer: <b>${item.pairs[i].term}</b></span>`);
+          const id = item.ids[i], ok = !!item.resp[i] && enLabel(item.resp[i]) === enLabel(id); if (ok) n++;
+          record(id, ok); r.classList.add(ok ? 'right' : 'wrong');
+          if (!ok) r.insertAdjacentHTML('beforeend', `<span class="m-fix">Answer: <b>${esc(enLabel(id))}</b></span>`);
         });
         ck.remove();
-        const all = pts === item.pairs.length;
-        sfx(all ? 'correct' : pts >= item.pairs.length / 2 ? 'ding' : 'wrong');
+        const all = n === item.ids.length;
+        sfx(all ? 'correct' : n >= item.ids.length / 2 ? 'ding' : 'wrong');
         fb.className = 'q-feedback ' + (all ? 'good' : 'bad');
-        fb.innerHTML = `<div class="fb-head">${pts} / ${item.pairs.length} matched${all ? '! Perfect!' : ''}</div><button class="big-btn next">Next ›</button>`;
-        $('.next', fb).onclick = () => { sfx('tap'); onDone({ pts, max: item.pairs.length }); };
+        fb.innerHTML = `<div class="fb-head">${n} / ${item.ids.length} matched${all ? '! Parfait!' : ''}</div><button class="big-btn next">Next ›</button>`;
+        $('.next', fb).onclick = () => { sfx('tap'); onDone({ pts: n, max: item.ids.length }); };
         setTimeout(() => fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
       };
     };
     draw();
   }
+  wireSpeak(el);
 }
-
-// Short-answer "explain" self-check: shows keywords found + model answer, she decides.
-export function selfCheck(container, item, text, done) {
-  const r = checkExplain(item, text);
-  container.className = 'q-feedback self';
-  container.innerHTML = `
-    <div class="fb-head">Check your answer</div>
-    <div class="sc-cols">
-      <div class="sc-box"><small>Your answer</small><p>${esc(text || '(blank)')}</p></div>
-      <div class="sc-box model"><small>A full-marks answer</small><p>${esc(item.model)}</p></div>
-    </div>
-    <div class="keys"><small>Key ideas:</small>${item.keys.map((g, i) => `<span class="key ${r.hits[i] ? 'hit' : ''}">${r.hits[i] ? '✓ ' : ''}${esc(g[0])}</span>`).join('')}</div>
-    <p class="sc-q">Did your answer say the same main ideas? ${r.suggest ? '<b>Mochi thinks yes!</b>' : '<b>Mochi thinks some ideas are missing.</b>'}</p>
-    <div class="sa-actions"><button class="small-btn sc-no ${!r.suggest ? 'suggest' : ''}">Not quite</button><button class="big-btn sc-yes ${r.suggest ? 'suggest' : ''}">I got it!</button></div>`;
-  container.querySelector('.sc-yes').onclick = () => done(true);
-  container.querySelector('.sc-no').onclick = () => done(false);
-}
-
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }

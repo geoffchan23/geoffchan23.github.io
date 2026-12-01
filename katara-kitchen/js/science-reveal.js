@@ -1,6 +1,6 @@
 // What does each question reveal? Used to build tests and drills where
 // no question can give away the answer to another (or to itself).
-import { T } from '../../katara-kitchen/js/content.js';
+import { T } from './content.js';
 
 // Words that identify a term by its NAME
 export const NAME = {
