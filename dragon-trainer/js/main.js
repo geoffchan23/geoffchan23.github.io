@@ -146,7 +146,7 @@ let portraitT = 0;
 function updatePortrait(dt) {
   portraitT += dt;
   const cv = $('#hud-dragon canvas');
-  if (S && S.dragon && cv) portrait(cv, { t: portraitT, fit: 1.05 });
+  if (game.ready && S && S.dragon && cv) portrait(cv, { t: portraitT, fit: 1.05 });
 }
 
 // ======================================================================= Scenes
@@ -1241,10 +1241,11 @@ function showCrash(err) {
 }
 function frame(ts) {
   try { frameInner(ts); frameErrors = 0; }
-  catch (err) { if (++frameErrors > 30) showCrash(err); }
+  catch (err) { console.error(err); if (game.ready && ++frameErrors > 90) showCrash(err); }
   requestAnimationFrame(frame);
 }
 function frameInner(ts) {
+  if (!game.ready) { game.last = ts; if (game.ctx) drawTitle(game.ctx); return; }
   const dt = Math.min(0.05, (ts - (game.last || ts)) / 1000); game.last = ts;
   const ctx = game.ctx;
   if (S && S.dragon && game.scene !== 'title') {
@@ -1291,7 +1292,7 @@ function boot() {
   ST.load();
   game.debug = new URLSearchParams(location.search).has('debugmap');
   $('#screen-root').innerHTML = '<div class="screen"><p class="loading">Loading Emberhold…</p></div>';
-  Promise.all([preloadSprites(), loadBackgrounds(), (game.world = new World(game)).preload()]).then(() => titleScreen()).catch(err => { console.error(err); $('#screen-root').innerHTML = '<div class="screen"><p class="loading">Oops, the game could not load. Check your connection and try again.</p></div>'; });
+  Promise.all([preloadSprites(), loadBackgrounds(), (game.world = new World(game)).preload()]).then(() => { game.ready = true; titleScreen(); }).catch(err => { console.error(err); $('#screen-root').innerHTML = '<div class="screen"><p class="loading">Oops, the game could not load. Check your connection and try again.</p></div>'; });
   requestAnimationFrame(frame);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     const hadController = !!navigator.serviceWorker.controller;
