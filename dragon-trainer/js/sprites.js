@@ -10,6 +10,7 @@ const REF_H = 420; // tallest stage of each species is normalised to this many s
 const IMG = {}; let META = null; let LEVI = null;
 const get = k => IMG[k];
 
+export let spritesReady = false;
 export async function preloadSprites() {
   META = await (await fetch(`${BASE}sprites.json`)).json();
   LEVI = await (await fetch(`${BASE}player/levi.json`)).json();
@@ -23,6 +24,7 @@ export async function preloadSprites() {
   jobs.push(loadImage(`${BASE}world/pig_sit.webp`).then(im => { IMG['pigsit'] = im; }));
   for (const n of NPC_IDS) jobs.push(loadImage(`${BASE}world/npc_${n}.webp`).then(im => { IMG[`n:${n}`] = im; }));
   await Promise.all(jobs);
+  spritesReady = true;
 }
 export const NPC_IDS = ['chief', 'gerta', 'knut', 'freya', 'ylva', 'hermit', 'miner', 'tailor', 'sage', 'arena'];
 
@@ -51,6 +53,7 @@ function shadow(ctx, x, y, rx, ry, a = 0.25) { ctx.fillStyle = `rgba(40,28,12,${
 
 export function dragonSize(species, stage, scale = 1) {
   const img = get(`d:${species}:${stage}`) || get(`d:fire:${stage}`);
+  if (!img || !img.naturalHeight) return { w: 80 * scale, h: 80 * scale }; // not loaded yet
   const h = img.naturalHeight / REF_H * 100 * scale;
   return { w: h * img.naturalWidth / img.naturalHeight, h };
 }
