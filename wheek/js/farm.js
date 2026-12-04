@@ -97,7 +97,7 @@ PLACE_VIEWS.farm = (el) => {
     <div class="farm-grid" id="fgrid" style="width:${tile * FARM_COLS}px;height:${H}px;--tile:${tile}px">
       ${(placing || moving) ? Array.from({ length: FARM_COLS * F.rows }, (_, i) => { const x = i % FARM_COLS, y = Math.floor(i / FARM_COLS); return canPlace(placing ? FUI.t : moving.t, x, y, moving) ? `<button class="fslot" data-slot="${x},${y}" style="left:${x * tile}px;top:${y * tile}px"></button>` : ""; }).join("") : ""}
       ${F.grid.map(s => structHTML(s, tile)).join("")}
-      ${placing || moving ? "" : herd.map((g, i) => `<button class="fherd" data-pet="${g.id}" aria-label="${esc(g.name)}" style="left:${(hashStr(g.id) % (FARM_COLS * tile - tile)) }px;top:${(hashStr(g.id + "y") % (H - tile))}px">${guineaSVG(g, { size: Math.round(tile * .9), mood: mood(g) })}${needIcons(g) ? `<i class="fh-need">${needList(g).find(n => n[1] !== "Sleeping")[0]}</i>` : ""}</button>`).join("")}
+      ${placing || moving ? "" : (() => { const pos = farmHerdPos(herd, tile, H, g => familyHomeOf(g) ? null : [hashStr(g.id) % (FARM_COLS * tile - tile), hashStr(g.id + "y") % (H - tile)]); return herd.map(g => [g, pos[g.id]]); })().map(([g, xy]) => `<button class="fherd ${farmGuardian(g, herd) ? "duckling" : ""}" data-pet="${g.id}" aria-label="${esc(g.name)}" style="left:${xy[0]}px;top:${xy[1]}px">${guineaSVG(g, { size: Math.round(tile * .9), mood: mood(g) })}${needIcons(g) ? `<i class="fh-need">${needList(g).find(n => n[1] !== "Sleeping")[0]}</i>` : ""}</button>`).join("")}
       ${placing || moving ? "" : farmPoopHTML(tile, H, occ)}
     </div>
     ${undoButtonHTML()}
@@ -107,7 +107,11 @@ PLACE_VIEWS.farm = (el) => {
   </div>`;
   wireCommon(el);
   // guineas wander around the farm
-  const iv = setInterval(() => { $$(".fherd", el).forEach(b => { if (Math.random() < .35) { b.style.left = Math.random() * (FARM_COLS * tile - tile) + "px"; b.style.top = Math.random() * (H - tile) + "px"; const s = b.querySelector("svg"); if (s) { s.classList.add("walking"); setTimeout(() => s.classList.remove("walking"), 1800); } } }); const rc = farmReadyCoins(); $$(".coin-bubble", el).forEach(cb => { const s = F.grid.find(x => x.id === cb.dataset.s); if (s) cb.textContent = "💰" + Math.floor(shopStored(s)); }); }, 2200);
+  const iv = setInterval(() => {
+    // grown-ups wander (families stay near their family home), babies follow mom like ducklings
+    const cur = {}; $$(".fherd", el).forEach(b => cur[b.dataset.pet] = [parseFloat(b.style.left) || 0, parseFloat(b.style.top) || 0]);
+    const pos = farmHerdPos(herd, tile, H, g => Math.random() < .35 ? null : cur[g.id]);
+    $$(".fherd", el).forEach(b => { const xy = pos[b.dataset.pet]; if (!xy) return; const old = cur[b.dataset.pet]; if (Math.abs(xy[0] - old[0]) + Math.abs(xy[1] - old[1]) < 2) return; b.style.left = xy[0] + "px"; b.style.top = xy[1] + "px"; const s = b.querySelector("svg"); if (s) { s.classList.add("walking"); setTimeout(() => s.classList.remove("walking"), 1800); } }); const rc = farmReadyCoins(); $$(".coin-bubble", el).forEach(cb => { const s = F.grid.find(x => x.id === cb.dataset.s); if (s) cb.textContent = "💰" + Math.floor(shopStored(s)); }); }, 2200);
   $$("[data-pet]", el).forEach(b => b.onclick = () => { play("wheek"); farmGuineaSheet(G.guineas.find(x => x.id === b.dataset.pet)); });
   $("[data-build]", el).onclick = () => { play("click"); buildSheet(); };
   const c = $("[data-cancel]", el); if (c) c.onclick = () => { FUI.mode = null; play("click"); render(); };
@@ -132,6 +136,7 @@ function structHTML(s, tile) {
     else { const it = ITEM[p.seed], ready = now() >= p.ready, pct = ready ? 100 : Math.round((now() - p.planted) / (p.ready - p.planted) * 100); const crop = it.yields[0] === "magic" ? "🫘" : ITEM[it.yields[0]].ico; inner = `<span class="fs-soil"></span><span class="fs-crop" style="font-size:${Math.round(tile * (.28 + pct / 280))}px">${ready ? crop : "🌱"}</span>${ready ? `<span class="coin-bubble ready">✋</span>` : `<i class="fs-bar" style="width:${pct}%"></i>`}`; }
   }
   if (b.cap) extra += `<span class="fs-lv">🐹${b.cap}</span>`;
+  if (b.cat === "home" && s.name) extra += `<span class="fs-sign ${s.x === 0 ? "l" : s.x + (b.w || 1) >= FARM_COLS ? "r" : ""}">${esc(s.name)}</span>`;
   return `<button class="fstruct c-${b.cat} ${s.t === "plot" && s.plot && now() >= s.plot.ready ? "ready" : ""}" data-s="${s.id}" style="left:${s.x * tile}px;top:${s.y * tile}px;width:${w}px;height:${h}px" aria-label="${esc(b.n)}">${inner}${extra}</button>`;
 }
 function farmPoopHTML(tile, H, occ) {
@@ -176,13 +181,36 @@ function farmForSale(el) {
 
 /* ---------- building ---------- */
 /* tap a farm guinea: see how it's doing and take care of it */
+/* where each farm guinea stands. pick(g) gives a spot to keep (or null for a new random one).
+   Families with a named home stay near it; babies and kids walk in a line behind mom (or dad, or grandma). */
+function farmHerdPos(herd, tile, H, pick) {
+  const W = FARM_COLS * tile - tile, out = {}, clampXY = (x, y) => [clamp(x, 0, W), clamp(y, 0, H - tile)];
+  const kids = herd.filter(g => farmGuardian(g, herd));
+  for (const g of herd) {
+    if (kids.includes(g)) continue;
+    const keep = pick(g); if (keep) { out[g.id] = keep; continue; }
+    const home = familyHomeOf(g);
+    if (home) { const b = FB[home.t] || {}, x = (home.x + (b.w || 1) / 2) * tile - tile / 2 + (Math.random() - .5) * tile * 3; out[g.id] = clampXY(x < 0 ? -x : x > W ? 2 * W - x : x, (home.y + (b.h || 1)) * tile + Math.random() * tile * 2); }
+    else out[g.id] = [Math.random() * W, Math.random() * (H - tile)];
+  }
+  const line = {};
+  for (const g of kids) {
+    const m = farmGuardian(g, herd), n = line[m.id] = (line[m.id] || 0) + 1, base = out[m.id] || [W / 2, H / 2];
+    const dir = base[0] < tile * 2 ? 1 : -1;   // line up on whichever side has room
+    out[g.id] = clampXY(base[0] + dir * n * tile * .42, base[1] + tile * .28 + (n % 2) * tile * .12);
+  }
+  return out;
+}
 function farmGuineaSheet(g) {
   if (!g) return;
-  const nl = needList(g);
+  const nl = needList(g), herd = farmList(), fam = familyOnFarm(g, herd);
+  $$(".fherd").forEach(b => b.classList.toggle("fam-glow", fam.some(x => x.id === b.dataset.pet) || b.dataset.pet === g.id));
   const m = openModal(`<div class="center fg-sheet"><div class="fg-art">${guineaSVG(g, { size: 96, mood: mood(g) })}</div><h2>${esc(g.name)} ${sexIco(g)}</h2>
     <p class="fg-needs ${nl.length ? "bad" : ""}">${nl.length ? esc(needText(g)) : "😊 Happy and healthy!"}</p>
     <div class="stats">${bar("Food", g.food, "🍽️")}${bar("Fun", g.joy, "🎈")}${bar("Clean", g.clean, "🫧")}${bar("Health", g.health, "❤️")}${bar("Energy", g.energy ?? 80, "⚡")}</div>
-    <div class="mrow col"><button class="btn green" data-care>🧡 Take care of ${esc(g.name)}</button>${g.sick ? `<button class="btn sky" data-vet>🏥 Take to the vet</button>` : ""}<button class="btn white" data-info>📋 About ${esc(g.name)}</button></div></div>`);
+    ${fam.length ? `<div class="fg-fam"><small>👪 Family on the farm (glowing)</small><div>${fam.slice(0, 8).map(x => `<span title="${esc(x.name)}">${famSVG(x, 40)}</span>`).join("")}</div></div>` : ""}
+    <div class="mrow col"><button class="btn green" data-care>🧡 Take care of ${esc(g.name)}</button>${g.sick ? `<button class="btn sky" data-vet>🏥 Take to the vet</button>` : ""}<button class="btn white" data-tree>🌳 Family tree</button><button class="btn white" data-info>📋 About ${esc(g.name)}</button></div></div>`, { onClose: () => setTimeout(() => $$(".fherd.fam-glow").forEach(b => b.classList.remove("fam-glow")), 2500) });
+  $("[data-tree]", m.el).onclick = () => { m.close(); setTimeout(() => go("tree/" + g.id), 200); };
   $("[data-care]", m.el).onclick = () => { m.close(); setTimeout(() => careFor(g), 200); };
   $("[data-info]", m.el).onclick = () => { m.close(); setTimeout(() => go("pet/" + g.id), 200); };
   const v = $("[data-vet]", m.el); if (v) v.onclick = () => { m.close(); setTimeout(() => go("place/vet"), 200); };
@@ -223,6 +251,7 @@ function structTap(s, btn) {
       ${lv < 5 ? `<p class="muted">Upgrading makes it earn ${fmt(shopRate({ t: s.t, lv: lv + 1 }) - shopRate(s))} more per hour and hold 2 more hours. (It doesn't add guinea room. Build a home for that!)</p>` : ""}`;
   }
   if (b.cap) body += `<p class="muted">Room for ${b.cap} guineas. Farm total: ${farmList().length}/${farmCapacity()}.</p>`;
+  if (b.cat === "home") { const head = s.fam && famGet(s.fam); body += `${s.name ? `<p class="mtext">🏷️ <b>${esc(s.name)}</b>${head ? `<br>👪 The ${esc(head.name)} family lives here` : ""}</p>` : ""}<div class="mrow"><button class="btn pink" data-famhome>👪 ${s.name ? "Change family home" : "Make it a family home"}</button></div>`; }
   if (s.t === "hayrack") body += `<p class="mtext">🧺 ${F.hay} meals stored.</p><div class="mrow"><button class="btn green" data-hay>${has("haybale") ? `Add hay bale (${G.inv.haybale})` : `Buy hay bale ${COIN}${price(ITEM.haybale)}`}</button></div>`;
   body += `<div class="mrow">${b.noSell ? "" : `<button class="btn white small" data-move>↔️ Move</button><button class="btn white small" data-sell>Sell (+${fmt(Math.round(b.price * .5))})</button>`}<button class="btn white small" data-ok>Close</button></div></div>`;
   const m = openModal(body);
@@ -230,6 +259,7 @@ function structTap(s, btn) {
   const col = $("[data-col]", m.el); if (col) col.onclick = () => { const st = Math.floor(shopStored(s)); if (!st) return; s.last = now(); addCoins(st * (eventOn("tips") ? 2 : 1), col); play("win"); questProgress("collect"); saveSoon(); m.close(); setTimeout(render, 300); };
   const up = $("[data-up]", m.el); if (up) up.onclick = () => { const c = upgradeCost(s); if (!spendCoins(c)) return; const st = Math.floor(shopStored(s)); if (st) addCoins(st); s.last = now(); s.lv = (s.lv || 1) + 1; recordBuy({ type: "upgrade", uid: s.id, price: c, name: b.n + " upgrade" }); play("levelup"); confetti(...centerOf(up), 50); toast(`${b.n} is now level ${s.lv}!`, "⬆️"); addXP(15); saveSoon(); m.close(); setTimeout(render, 300); };
   const hay = $("[data-hay]", m.el); if (hay) hay.onclick = () => { if (!has("haybale")) { if (!spendCoins(price(ITEM.haybale))) return; addItem("haybale", 1); } if (F.hay >= 30 * Math.max(1, farmCountT("hayrack"))) { toast("The hay rack is full!", "🧺"); return; } addItem("haybale", -1); F.hay += ITEM.haybale.hay; play("crunch"); saveSoon(); m.close(); render(); };
+  const fh = $("[data-famhome]", m.el); if (fh) fh.onclick = () => { m.close(); setTimeout(() => farmHomeNameSheet(s, () => setTimeout(render, 250)), 230); };
   const mv = $("[data-move]", m.el); if (mv) mv.onclick = () => { FUI.mode = "move"; FUI.moving = s.id; m.close(); setTimeout(render, 250); };
   const sl = $("[data-sell]", m.el); if (sl) sl.onclick = async () => {
     if (b.cap && farmCapacity() - b.cap < farmList().length) { play("buzz"); toast("Guineas live there! Build another home first or move them out.", "🏠"); return; }

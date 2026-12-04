@@ -373,7 +373,7 @@ VIEWS.play = (el, id) => {
   const api = {
     coins: () => G.coins,
     spend(n) { if (G.coins < n) { play("buzz"); return false; } G.coins -= n; G.stats.spent += n; renderCoins(); count(); saveSoon(); return true; },
-    award(n, opts = {}) { n = Math.max(0, Math.round(n * mult * keeperBonus() * (buddyPower("champ") ? 1.25 : 1))); tireOut(activeG(), 5); if (!n) return 0; G.coins += n; G.stats.earned += n; G.daily.earned = (G.daily.earned || 0) + n; questProgress("earn", n); if (n > (G.stats.bigWin || 0)) G.stats.bigWin = n; renderCoins(); bumpCoins(); count(); saveSoon(); checkAchievements(); return n; },
+    award(n, opts = {}) { n = Math.max(0, Math.round(n * mult * keeperBonus() * (buddyPower("champ") ? 1.25 : 1) * (activeG().trick === "whiz" ? 1.1 : 1))); tireOut(activeG(), 5); if (!n) return 0; G.coins += n; G.stats.earned += n; G.daily.earned = (G.daily.earned || 0) + n; questProgress("earn", n); if (n > (G.stats.bigWin || 0)) G.stats.bigWin = n; renderCoins(); bumpCoins(); count(); saveSoon(); checkAchievements(); return n; },
     multiplier: mult,
     get muted() { return !!G.settings.muted; },
     best: gid => G.best[gid] || 0,

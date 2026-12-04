@@ -45,7 +45,7 @@ function hgFinish(quit) {
   if (!HG || HG.ending) return; HG.ending = true;
   const { def, g, score } = HG;
   const coins = Math.min(def.cap, Math.round(HG.coins));
-  const paid = quit && !score ? 0 : Math.round(coins * keeperBonus() * (buddyPower("champ") ? 1.25 : 1));
+  const paid = quit && !score ? 0 : Math.round(coins * keeperBonus() * (buddyPower("champ") ? 1.25 : 1) * (activeG().trick === "whiz" ? 1.1 : 1));
   hgStop();
   tireOut(g, 8);
   if (paid) { addCoins(paid, centerOf($("#pet"))); }

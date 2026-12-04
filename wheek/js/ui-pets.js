@@ -44,6 +44,7 @@ VIEWS.pet = (el, id) => {
       <div><span>Favourite food</span><b>${fav.ico} ${esc(fav.name)}</b></div>
       <div><span>Lives in</span><b>${g.home === "hutch" ? "🏠 Hutch" : "🌾 Farm"}</b></div>
       <div><span>Generation</span><b>${g.gen || 1}${g.parents ? ` (child of ${esc(g.parents[0])} & ${esc(g.parents[1])})` : ""}</b></div>
+      ${famFactsHTML(g)}
       <div><span>Boops received</span><b>${fmt(g.boops || 0)}</b></div>
       ${g.kids ? `<div><span>Babies</span><b>${g.kids}</b></div>` : ""}
       ${needIcons(g) ? `<div><span>Needs</span><b>${needText(g)}</b><small>Tap “Take care of ${esc(g.name)}” to help.</small></div>` : ""}
@@ -54,6 +55,8 @@ VIEWS.pet = (el, id) => {
     <div class="stats card">${bar("Food", g.food, "🍽️")}${bar("Fun", g.joy, "🎈")}${bar("Clean", g.clean, "🫧")}${bar("Health", g.health, "❤️")}${bar(isAsleep(g) ? `Energy (sleeping, ${dur(sleepLeft(g))})` : "Energy", g.energy ?? 80, isAsleep(g) ? "💤" : "⚡")}</div>
     <div class="row-btns wrap">
       ${G.active !== g.id ? `<button class="btn green big care-btn" data-care>🧡 Take care of ${esc(g.name)}${needIcons(g) ? ` <span class="ci">${needIcons(g)}</span>` : ""}</button><button class="btn white" data-buddy>⭐ Make my buddy</button>` : `<button class="btn green" data-go="home">🏠 Play at home</button>`}
+      <button class="btn white" data-tree>🌳 Family tree</button>
+      ${canPassDown(g) ? `<button class="btn white" data-heir>🎁 Pass down an heirloom</button>` : ""}
       <button class="btn white" data-rename>✏️ Rename</button>
       ${g.home === "hutch" && G.farm.level ? `<button class="btn sky" data-move="farm">Move to farm</button>` : ""}
       ${g.home === "farm" ? `<button class="btn sky" data-move="hutch">Move to hutch</button>` : ""}
@@ -66,6 +69,8 @@ VIEWS.pet = (el, id) => {
   $$("[data-go]", el).forEach(b => b.onclick = () => go(b.dataset.go));
   const pb = $("#pet", el); pb.addEventListener("pointerdown", e => { play("boop"); g.boops = (g.boops || 0) + 1; G.stats.boops++; questProgress("boop"); g.joy = clamp(g.joy + 1.5, 0, 100); petAnim(pb, "squish", 500); hearts(e.clientX, e.clientY, 2); saveSoon(); });
   const bd = $("[data-buddy]", el); if (bd) bd.onclick = () => { G.active = g.id; play("wheek"); toast(`${g.name} is your buddy now! They'll play games with you.`, "⭐"); saveSoon(); render(); };
+  $("[data-tree]", el).onclick = () => { play("click"); go("tree/" + g.id); };
+  const hb = $("[data-heir]", el); if (hb) hb.onclick = () => { play("click"); heirloomSheet(g); };
   $("[data-rename]", el).onclick = async () => { const n = await promptBox("New name", g.name, 18); if (n) { g.name = n; play("pop"); saveSoon(); render(); } };
   $$("[data-move]", el).forEach(b => b.onclick = () => { const to = b.dataset.move; if (roomIn(to) <= 0) { play("buzz"); toast(`The ${to} is full!`, "🏠"); return; } g.home = to; g.lastPoop = now(); play("whoosh"); toast(`${g.name} moved to the ${to}!`, to === "farm" ? "🌾" : "🏠"); saveSoon(); render(); });
   const dt = $("[data-date]", el); if (dt) dt.onclick = () => go("date/" + g.id);
@@ -75,6 +80,7 @@ VIEWS.pet = (el, id) => {
     if (G.guineas.length <= 1) { play("buzz"); toast("You can't rehome your only guinea!", "💌"); return; }
     const v = rehomeValue(g);
     if (!(await confirmBox(`Rehome ${esc(g.name)}?`, `Auntie Clover will find ${esc(g.name)} a loving new family. They'll send a thank-you gift of <b>${v} coins</b>. This can't be undone!`, "Find a family", "Keep " + esc(g.name)))) return;
+    famReg(g, { gone: true });
     G.guineas = G.guineas.filter(x => x !== g); if (G.active === g.id) G.active = G.guineas[0].id;
     addCoins(v, [innerWidth / 2, innerHeight / 2]); play("heart"); toast(`${g.name} has a lovely new family!`, "💌"); saveSoon(); go("pets");
   };
@@ -191,9 +197,10 @@ function itemSheet(id) {
 /* ---------- BOOK ---------- */
 let bookTab = "squishies";
 VIEWS.book = (el) => {
-  const tabs = [["squishies", "🍡 Squishies"], ["coats", "🧬 Guinea Types"], ["trophies", "🏆 Trophies"], ["stats", "📊 Stats"], ["settings", "⚙️ Settings"]];
+  const tabs = [["album", "📖 Family Album"], ["squishies", "🍡 Squishies"], ["coats", "🧬 Guinea Types"], ["trophies", "🏆 Trophies"], ["stats", "📊 Stats"], ["settings", "⚙️ Settings"]];
   let body = "";
-  if (bookTab === "squishies") {
+  if (bookTab === "album") body = albumHTML();
+  else if (bookTab === "squishies") {
     const n = Object.keys(G.squishies).length;
     body = `<p class="center"><b>${n}/32</b> collected. Buy them at the Squishy Shop (new ones every day!), or find them in packages and Squishy Rain. Tap one to see its home power.</p><div class="sq-grid">${SQUISHIES.map(s => { const c = G.squishies[s.id]; return `<button class="sq-cell ${c ? "" : "locked"}" data-sq="${s.id}">${squishySVG(s, !c)}<small>${c ? esc(s.name) : "???"}</small>${c > 1 ? `<span class="badge">${c}</span>` : ""}</button>`; }).join("")}</div>`;
   } else if (bookTab === "coats") {

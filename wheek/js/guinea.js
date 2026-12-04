@@ -253,6 +253,7 @@ function simGuinea(g, hrs, farm) {
   if (g.pers === "greedy") food *= 1.2;
   if (g.pers === "cuddly") joy *= 1.2;
   if (G.settings.sitter && G.settings.sitter > now()) { food *= .25; joy *= .25; clean *= .25; }
+  if (g.trick === "tidy") clean *= .7; if (g.trick === "saver") food *= .75; if (g.trick === "party") joy *= .75;   // tricks taught by elders (family.js)
   // farm hay rack auto-feeds
   if (g.home === "farm" && G.farm.hay > 0 && (!G.farm.grid || G.farm.grid.some(s => s.t === "hayrack")) && g.food - food * hrs < 55) {
     const need = Math.min(G.farm.hay, Math.ceil((60 - (g.food - food * hrs)) / 30));

@@ -40,6 +40,7 @@ function lovePerBoop() {
   if (eventOn("parade")) v *= 2;
   if (buddyPower("lovemagnet")) v *= 2;
   if (buddyPower("floaty")) v *= 1.5;
+  if (activeG() && activeG().trick === "snuggle") v *= 1.25;
   v *= 1 + sqPerk("love");
   return v;
 }

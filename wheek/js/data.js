@@ -259,6 +259,8 @@ const ACHIEVEMENTS = [
   { id: "earn5k", n: "Hard Worker", d: "Earn 5,000 coins total", ico: "💪", test: () => G.stats.earned >= 5000, r: 300 },
   { id: "games25", n: "Gamer Guinea", d: "Play 25 mini-games", ico: "🕹️", test: () => G.stats.games >= 25, r: 200 },
   { id: "games100", n: "Arcade Legend", d: "Play 100 mini-games", ico: "👾", test: () => G.stats.games >= 100, r: 600, give: "medal" },
+  { id: "gen3", n: "Three Generations", d: "Have a Generation 3 baby", ico: "👪", test: () => G.guineas.some(g => (g.gen || 1) >= 3), r: 300 },
+  { id: "gen5", n: "Dynasty", d: "Have a Generation 5 baby", ico: "👑", test: () => G.guineas.some(g => (g.gen || 1) >= 5), r: 1000 },
   { id: "pkg10", n: "Mail Magnet", d: "Open 10 packages", ico: "📬", test: () => G.stats.packages >= 10, r: 200 },
   { id: "sq8", n: "Squishy Starter", d: "Collect 8 different squishies", ico: "📦", test: () => Object.keys(G.squishies).length >= 8, r: 200 },
   { id: "sq16", n: "Squishy Fan", d: "Collect 16 different squishies", ico: "🍡", test: () => Object.keys(G.squishies).length >= 16, r: 400 },

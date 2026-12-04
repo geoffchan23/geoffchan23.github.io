@@ -72,7 +72,8 @@ function tick() {
   // pregnancies
   for (const g of G.guineas.slice()) if (g.preg && t >= g.preg.due) giveBirth(g);
   // guineas grow up and grow old (they never die)
-  for (const g of G.guineas) { const st = stageOf(g); if (!g.stage) g.stage = st; else if (g.stage !== st) { const from = g.stage; g.stage = st; if (G.flags.intro) queueEvent({ type: "grew", id: g.id, from, to: st }); } }
+  for (const g of G.guineas) { const st = stageOf(g); if (!g.stage) g.stage = st; else if (g.stage !== st) { const from = g.stage; g.stage = st; if (G.flags.intro) { queueEvent({ type: "grew", id: g.id, from, to: st }); if (typeof albumAdd === "function") albumAdd("🎂", `${g.name} grew into a ${STAGES[st]}!`, [g.id]); } } }
+  if (typeof famTick === "function") { famSync(); famTick(); }
   if (!G.guineas.length) grandmaRescue();
   if (!G.guineas.find(g => g.id === G.active)) G.active = G.guineas[0].id;
   // packages: one a day (PKG_PER_DAY), arriving in the first new hour you play
@@ -215,11 +216,19 @@ function giveBirth(mom) {
     const genes = inherit(mom.genes, p.dadGenes, { mutBoost: p.mut || 1 });
     const b = makeGuinea({ genes, gen: Math.max(mom.gen || 1, p.dadGen || 1) + 1, parents: [mom.name, p.dadName], food: 90, joy: 90, clean: 100 });
     b.pids = [mom.id, p.dad]; b.gpids = [...(mom.pids || []), ...(p.dadPids || [])];
+    if (typeof famResemble === "function") famResemble(b, mom, p.dad);
     const where = (mom.home && roomIn(mom.home) > 0) ? mom.home : freeHome();
     if (where) { b.home = where; G.guineas.push(b); } else { b.home = "nursery"; G.nursery.push(b); }
     babies.push(b); noteCoat(b);
   }
   mom.kids = (mom.kids || 0) + babies.length;
+  if (typeof albumAdd === "function") {
+    famReg(mom); babies.forEach(b => famReg(b));
+    albumAdd("🍼", `${mom.name} and ${p.dadName} had ${babies.length === 1 ? "a baby" : babies.length + " babies"}! Welcome ${babies.map(b => b.name).join(", ")}.`, [mom.id, p.dad, ...babies.map(b => b.id)]);
+    babies.filter(b => b.looksLike).forEach(b => albumAdd("🪞", `${b.name} has ${b.looksLike.from}'s ${b.looksLike.what}!`, [b.looksLike.id, b.id]));
+    const gen = babies[0] ? babies[0].gen : 1;
+    if (gen > (G.maxGen || 1)) { G.maxGen = gen; albumAdd("👑", `The first Generation ${gen} baby in your family!`, babies.map(b => b.id)); }
+  }
   G.stats.babies += babies.length; addXP(25 * babies.length);
   queueEvent({ type: "birth", mom: mom.name, dad: p.dadName, ids: babies.map(b => b.id) });
   checkAchievements(); saveSoon();

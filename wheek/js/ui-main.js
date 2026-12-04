@@ -450,7 +450,7 @@ EVENT_VIEWS.birth = (e, done) => {
   const babies = e.ids.map(id => G.guineas.find(g => g.id === id) || G.nursery.find(g => g.id === id)).filter(Boolean);
   play("fanfare"); setTimeout(() => play("wheek"), 600);
   const m = openModal(`<div class="center"><p class="kicker">It's a litter!</p><h2>${esc(e.mom)} had ${babies.length} ${babies.length === 1 ? "baby" : "babies"}!</h2><p class="muted">Dad is ${esc(e.dad)}. Tap each blanket to meet them!</p>
-    <div class="babies">${babies.map((b, i) => `<button class="baby" data-b="${i}" style="--tc:${TIERS[tierOf(b)].c}"><span class="blanket">🧺</span><span class="bb" hidden>${guineaSVG(b, { size: 96, mood: "happy" })}<b>${esc(b.name)}</b> ${sexIco(b)}<small>${esc(coatName(b.genes))}</small>${tierChip(b)}</span></button>`).join("")}</div>
+    <div class="babies">${babies.map((b, i) => `<button class="baby" data-b="${i}" style="--tc:${TIERS[tierOf(b)].c}"><span class="blanket">🧺</span><span class="bb" hidden>${guineaSVG(b, { size: 96, mood: "happy" })}<b>${esc(b.name)}</b> ${sexIco(b)}<small>${esc(coatName(b.genes))}</small>${tierChip(b)}${b.looksLike ? `<small class="looks">🪞 Has ${esc(b.looksLike.from)}'s ${esc(b.looksLike.what)}!</small>` : ""}</span></button>`).join("")}</div>
     <div class="mrow"><button class="btn green" data-ok>So cute!</button></div></div>`, { onClose: () => { done(); if (ROUTE.name === "home" || ROUTE.name === "pets") render(); } });
   $$("[data-b]", m.el).forEach(b => b.onclick = () => {
     if (b.classList.contains("open")) return; b.classList.add("open"); $(".blanket", b).hidden = true; $(".bb", b).hidden = false;
