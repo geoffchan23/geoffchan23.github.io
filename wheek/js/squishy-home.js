@@ -78,6 +78,7 @@ function shelfHTML() {
   return `<div class="sq-shelf" id="sqShelf" style="--n:${cells.length}">${cells.join("")}</div>`;
 }
 const SQH = { live: 0, cd: {}, taps: {} };
+const SQ_RING_MS = 400, SQ_SWAP_MS = 1100;   // press and hold a shelf squishy to switch it
 function sqShelfInit(g, room) {
   const live = ++SQH.live;
   $$("[data-sqadd]", room).forEach(b => b.onclick = () => { play("click"); sqPicker(+b.dataset.sqadd); });
@@ -87,7 +88,8 @@ function sqShelfInit(g, room) {
 function wireSquishy(btn, g, live) {
   const id = sqHome().items[+btn.dataset.sqh], info = sqInfo(id); if (!info) return;
   const body = $(".sqh-body", btn), F = info.feel;
-  let st = null, holdT = 0;
+  let st = null, holdT = 0, ringT = 0, swapT = 0;
+  const ringOff = () => { clearTimeout(ringT); clearTimeout(swapT); const r = $(".sqh-ring", btn); if (r) r.remove(); btn.classList.remove("swapping"); };
   const set = (sx, sy, rot = 0, tx = 0, ty = 0) => { body.style.transform = `translate(${tx}px,${ty}px) rotate(${rot}rad) scale(${sx},${sy}) rotate(${-rot}rad)`; };
   const cancelAnims = () => body.getAnimations().forEach(a => a.cancel());
   btn.addEventListener("pointerdown", e => {
@@ -99,6 +101,16 @@ function wireSquishy(btn, g, live) {
     st = { id: e.pointerId, x0: e.clientX, y0: e.clientY, cx: r.left + r.width / 2, cy: r.top + r.height / 2, mode: "tap", t0: performance.now(), sq: 0, raf: 0 };
     clearTimeout(holdT);
     holdT = setTimeout(() => { if (st && st.mode === "tap") { st.mode = "hold"; squeakTone(F.pitch * .8, .12); squeezeLoop(); } }, 170);
+    /* keep holding still: a ring fills up, then the picker opens so you can switch this squishy */
+    ringOff();
+    ringT = setTimeout(() => { if (!st || st.mode !== "hold") return; btn.classList.add("swapping"); btn.insertAdjacentHTML("beforeend", `<span class="sqh-ring" aria-hidden="true"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26"/></svg><b>🔄</b></span>`); }, SQ_RING_MS);
+    swapT = setTimeout(() => {
+      if (!st || st.mode !== "hold" || SQH.live !== live) return;
+      st.mode = "swap"; cancelAnimationFrame(st.raf); ringOff();
+      body.animate([{ transform: body.style.transform || "none" }, { transform: "none" }], { duration: 200 }).finished.then(() => body.style.transform = "").catch(() => {});
+      body.style.transform = ""; haptic(20); play("click");
+      sqPicker(+btn.dataset.sqh);
+    }, SQ_SWAP_MS);
   });
   function squeezeLoop() {
     if (!st || st.mode !== "hold") return;
@@ -111,7 +123,8 @@ function wireSquishy(btn, g, live) {
   btn.addEventListener("pointermove", e => {
     if (!st || e.pointerId !== st.id) return;
     const dx = e.clientX - st.x0, dy = e.clientY - st.y0, d = Math.hypot(dx, dy);
-    if (st.mode !== "pull" && d > 12) { st.mode = "pull"; cancelAnimationFrame(st.raf); squeakTone(F.pitch * 1.2, .08); }
+    if (st.mode === "swap") return;
+    if (st.mode !== "pull" && d > 12) { ringOff(); st.mode = "pull"; cancelAnimationFrame(st.raf); squeakTone(F.pitch * 1.2, .08); }
     if (st.mode === "pull") {
       const max = 26 + 38 * (F.stretch - 1), pull = Math.min(d, max * 2.2), k = pull / 70 * (F.stretch - 1);
       const a = Math.atan2(dy, dx);
@@ -122,8 +135,9 @@ function wireSquishy(btn, g, live) {
   });
   const end = e => {
     if (!st || e.pointerId !== st.id) return;
-    clearTimeout(holdT); cancelAnimationFrame(st.raf);
+    clearTimeout(holdT); cancelAnimationFrame(st.raf); ringOff();
     const s = st; st = null;
+    if (s.mode === "swap") return;                         // the picker is open, nothing else to do
     const [cx, cy] = centerOf(btn);
     if (s.mode === "pull" && s.pull) {                     // SNAP back with a wobble
       const { a, k, tx, ty } = s.pull, frames = [];

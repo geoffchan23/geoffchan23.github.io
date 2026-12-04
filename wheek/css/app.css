@@ -854,6 +854,12 @@ body.in-game #undoBar { display: none; }
 .sqh .sqh-body svg { width: 100%; height: 100%; overflow: visible; }
 .sqh.empty, .sqh.locked { height: 40px; margin-bottom: 4px; border: 3px dashed rgba(43,22,64,.55); border-radius: 12px; background: rgba(255,255,255,.55); font-size: 20px; font-weight: 900; color: var(--ink); flex-direction: column; align-items: center; justify-content: center; }
 .sqh.empty { animation: pulseSoft 1.6s ease-in-out infinite; }
+.sqh-ring { position: absolute; left: 50%; bottom: -4px; width: 60px; height: 60px; transform: translateX(-50%); pointer-events: none; z-index: 2; }
+.sqh-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.sqh-ring circle { fill: none; stroke: #a24dff; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 164; stroke-dashoffset: 164; animation: sqRing .7s linear forwards; filter: drop-shadow(0 0 3px #fff); }
+.sqh-ring b { position: absolute; right: -6px; top: -6px; font-size: 16px; animation: popL .3s ease-out; }
+@keyframes sqRing { to { stroke-dashoffset: 0; } }
+.room.hg-mode .sq-shelf { opacity: .35; pointer-events: none; transition: opacity .3s; }
 .sqh.locked { font-size: 13px; line-height: 1; } .sqh.locked small { font-size: 10px; font-weight: 900; }
 @keyframes pulseSoft { 50% { transform: scale(1.06); background: #fff; } }
 .slot-sq svg { width: 34px; height: 34px; }
