@@ -4,7 +4,7 @@
 /* ---------- GUINEAS ---------- */
 function petCard(g) {
   const st = stageOf(g);
-  const status = [isAsleep(g) ? "💤 Asleep" : "", g.preg ? `🤰 ${dur(g.preg.due - now())}` : "", g.sick ? "🤒 Sick" : "", isOld(st) ? "👴 " + STAGES[st] : "", G.active === g.id ? "⭐ Buddy" : ""].filter(Boolean).join(" · ");
+  const status = [isAsleep(g) ? "💤 Asleep" : "", g.preg ? `🤰 ${dur(g.preg.due - now())}` : "", g.sick ? "🤒 Sick" : "", isOld(st) ? "👴 " + STAGES[st] : "", G.active === g.id ? "⭐ Buddy" : "", needIcons(g)].filter(Boolean).join(" · ");
   return `<button class="pet-card card" data-pet="${g.id}" style="--tc:${TIERS[tierOf(g)].c}">
     <div class="pc-art">${guineaSVG(g, { size: 86, mood: mood(g) })}</div>
     <div class="pc-txt"><b>${esc(g.name)} ${sexIco(g)}</b><small>${STAGES[st]} · ${esc(coatName(g.genes))}</small>${tierChip(g)}${powerChips(g)}
@@ -46,13 +46,14 @@ VIEWS.pet = (el, id) => {
       <div><span>Generation</span><b>${g.gen || 1}${g.parents ? ` (child of ${esc(g.parents[0])} & ${esc(g.parents[1])})` : ""}</b></div>
       <div><span>Boops received</span><b>${fmt(g.boops || 0)}</b></div>
       ${g.kids ? `<div><span>Babies</span><b>${g.kids}</b></div>` : ""}
+      ${needIcons(g) ? `<div><span>Needs</span><b>${needText(g)}</b><small>Tap “Take care of ${esc(g.name)}” to help.</small></div>` : ""}
       ${g.preg ? `<div><span>Expecting</span><b>🤰 ${g.preg.n > 1 ? "babies" : "a baby"} in ${dur(g.preg.due - now())}</b><small>Dad: ${esc(g.preg.dadName)}</small></div>` : ""}
       ${isOld(st) ? `<div><span>${STAGES[st]}</span><b>👴 Silver fur, sleepy eyes, lots of stories</b><small>Old guineas nap more and love gentle boops. They never leave you.</small></div>` : ""}
       ${nextStageIn(g) ? `<div><span>Next birthday stage</span><b>${STAGES[{ baby: "kid", kid: "adult", adult: "elder", elder: "ancient" }[st]]} in ${dur(nextStageIn(g))}</b><small>${st === "baby" || st === "kid" ? "Growing bigger every hour! Adults can go on dates." : "Guineas grow old but never die."}</small></div>` : ""}
     </div>
     <div class="stats card">${bar("Food", g.food, "🍽️")}${bar("Fun", g.joy, "🎈")}${bar("Clean", g.clean, "🫧")}${bar("Health", g.health, "❤️")}${bar(isAsleep(g) ? `Energy (sleeping, ${dur(sleepLeft(g))})` : "Energy", g.energy ?? 80, isAsleep(g) ? "💤" : "⚡")}</div>
     <div class="row-btns wrap">
-      ${G.active !== g.id ? `<button class="btn green" data-buddy>⭐ Make my buddy</button>` : `<button class="btn green" data-go="home">🏠 Play at home</button>`}
+      ${G.active !== g.id ? `<button class="btn green big care-btn" data-care>🧡 Take care of ${esc(g.name)}${needIcons(g) ? ` <span class="ci">${needIcons(g)}</span>` : ""}</button><button class="btn white" data-buddy>⭐ Make my buddy</button>` : `<button class="btn green" data-go="home">🏠 Play at home</button>`}
       <button class="btn white" data-rename>✏️ Rename</button>
       ${g.home === "hutch" && G.farm.level ? `<button class="btn sky" data-move="farm">Move to farm</button>` : ""}
       ${g.home === "farm" ? `<button class="btn sky" data-move="hutch">Move to hutch</button>` : ""}
@@ -68,7 +69,8 @@ VIEWS.pet = (el, id) => {
   $("[data-rename]", el).onclick = async () => { const n = await promptBox("New name", g.name, 18); if (n) { g.name = n; play("pop"); saveSoon(); render(); } };
   $$("[data-move]", el).forEach(b => b.onclick = () => { const to = b.dataset.move; if (roomIn(to) <= 0) { play("buzz"); toast(`The ${to} is full!`, "🏠"); return; } g.home = to; g.lastPoop = now(); play("whoosh"); toast(`${g.name} moved to the ${to}!`, to === "farm" ? "🌾" : "🏠"); saveSoon(); render(); });
   const dt = $("[data-date]", el); if (dt) dt.onclick = () => go("date/" + g.id);
-  $("[data-feed]", el).onclick = () => { G.active = g.id; saveSoon(); go("home"); setTimeout(() => openTray("food", g), 350); };
+  $("[data-feed]", el).onclick = () => careFor(g, () => openTray("food", g));
+  const ca = $("[data-care]", el); if (ca) ca.onclick = () => careFor(g);
   $("[data-rehome]", el).onclick = async () => {
     if (G.guineas.length <= 1) { play("buzz"); toast("You can't rehome your only guinea!", "💌"); return; }
     const v = rehomeValue(g);
@@ -84,9 +86,10 @@ VIEWS.date = (el, firstId) => {
   const sows = adults.filter(g => g.sex === "sow"), boars = adults.filter(g => g.sex === "boar");
   let sow = G.guineas.find(g => g.id === firstId && g.sex === "sow") || null, boar = G.guineas.find(g => g.id === firstId && g.sex === "boar") || null;
   const draw = () => {
-    const ok = sow && boar && canMate(sow) && canMate(boar) && sow.joy > 40 && boar.joy > 40;
-    const why = !sow || !boar ? "Pick one girl and one boy." : !canMate(sow) ? `${sow.name} needs a rest (or is sick/expecting).` : !canMate(boar) ? `${boar.name} needs a rest.` : sow.joy <= 40 || boar.joy <= 40 ? "They need to be happier first! (Fun over 40)" : eventOn("love") ? "💘 Love is in the air! This date WILL work!" : has("lovepotion") ? "💘 Love Potion ready: this date will work, +1 baby!" : "70% chance of babies. A Love Potion makes it 100%.";
-    const pc = (g, sel) => `<button class="dc ${sel ? "on" : ""} ${canMate(g) ? "" : "tired"}" data-pick="${g.id}">${guineaSVG(g, { size: 70, mood: mood(g) })}<b>${esc(g.name)}</b><small>${canMate(g) ? esc(coatName(g.genes)) : g.sick ? "sick" : "resting " + dur((g.lastMate || 0) + (g.sex === "sow" ? 10 : 4) * HOUR - now())}</small></button>`;
+    const fam = sow && boar ? famReason(sow, boar) : "";
+    const ok = sow && boar && !fam && canMate(sow) && canMate(boar) && sow.joy > 40 && boar.joy > 40;
+    const why = !sow || !boar ? "Pick one girl and one boy." : fam ? fam : !canMate(sow) ? `${sow.name} needs a rest (or is sick/expecting).` : !canMate(boar) ? `${boar.name} needs a rest.` : sow.joy <= 40 || boar.joy <= 40 ? "They need to be happier first! (Fun over 40)" : eventOn("love") ? "💘 Love is in the air! This date WILL work!" : has("lovepotion") ? "💘 Love Potion ready: this date will work, +1 baby!" : "70% chance of babies. A Love Potion makes it 100%.";
+    const pc = (g, sel) => { const other = g.sex === "sow" ? boar : sow, fw = other && familyWord(g, other); return `<button class="dc ${sel ? "on" : ""} ${canMate(g) && !fw ? "" : "tired"}" data-pick="${g.id}">${guineaSVG(g, { size: 70, mood: mood(g) })}<b>${esc(g.name)}</b><small>${fw ? `👪 ${esc(other.name)}'s ${relLabel(g, other)}` : canMate(g) ? esc(coatName(g.genes)) : g.sick ? "sick" : "resting " + dur((g.lastMate || 0) + (g.sex === "sow" ? 10 : 4) * HOUR - now())}</small></button>`; };
     el.innerHTML = `<div class="pad">
       <button class="back" data-back>◀ Guineas</button>
       <h1 class="page-t">💕 Guinea Date</h1>
@@ -96,7 +99,7 @@ VIEWS.date = (el, firstId) => {
       ${!sows.length || !boars.length ? `<div class="card note">You need an adult <b style="color:${SEX.sow.c}">girl ♀</b> and an adult <b style="color:${SEX.boar.c}">boy ♂</b>. Adopt one at the <a href="#/place/adopt">Adoption Center</a>! Babies grow up into adults after 3 days.</div>` : ""}
       <h2 class="sec" style="color:${SEX.sow.c}">Girls ♀</h2><div class="date-row">${sows.map(g => pc(g, sow === g)).join("") || `<p class="muted">No adult girls</p>`}</div>
       <h2 class="sec" style="color:${SEX.boar.c}">Boys ♂</h2><div class="date-row">${boars.map(g => pc(g, boar === g)).join("") || `<p class="muted">No adult boys</p>`}</div>
-      <p class="muted center">Babies inherit fur, patterns, hair and eyes from both parents. Sometimes a WEIRD mutation pops up: Golden, Slime, Ghost, Rainbow, Galaxy... or the legendary Disco guinea! 🥭 Mutation Mangos make weird babies way more likely.</p>
+      <p class="muted center">👪 Brothers, sisters, parents, grandparents and cousins can't date each other. Babies inherit fur, patterns, hair and eyes from both parents. Sometimes a WEIRD mutation pops up: Golden, Slime, Ghost, Rainbow, Galaxy... or the legendary Disco guinea! 🥭 Mutation Mangos make weird babies way more likely.</p>
     </div>`;
     $("[data-back]", el).onclick = () => back();
     $$("[data-pick]", el).forEach(b => b.onclick = () => { const g = G.guineas.find(x => x.id === b.dataset.pick); if (g.sex === "sow") sow = g; else boar = g; play("pop"); draw(); });
@@ -228,7 +231,7 @@ function showHelp() {
   const m = openModal(`<h2>How to play</h2><div class="help">
     <p>🐹 <b>Look after your guineas.</b> Feed them, give baths and play. Hungry, dirty or bored guineas get sick.</p>
     <p>🪙 <b>Earn coins</b> in the Arcade, Carnival and Swamp, by making slime in the Slime Lab, scooping farm poop, and caring for hungry guineas.</p>
-    <p>📦 <b>Up to 6 packages a day</b> arrive from weird couriers, about one an hour. Something new happens in the world every hour too!</p>
+    <p>📦 <b>One package a day</b> arrives from a weird courier. Something new happens in the world every hour too!</p>
     <p>💕 <b>Breed guineas</b> with Guinea Dates. Babies can be rare. Mutations are SUPER rare.</p>
     <p>🌾 <b>Buy the Farm</b> to keep lots more guineas, grow veggies and get poop.</p>
     <p>🎂 Guineas grow up! Babies get bigger every hour. After 2 weeks they become Golden Oldies with silver fur, and later Wise Old Legends. They never die.</p>

@@ -97,7 +97,7 @@ PLACE_VIEWS.farm = (el) => {
     <div class="farm-grid" id="fgrid" style="width:${tile * FARM_COLS}px;height:${H}px;--tile:${tile}px">
       ${(placing || moving) ? Array.from({ length: FARM_COLS * F.rows }, (_, i) => { const x = i % FARM_COLS, y = Math.floor(i / FARM_COLS); return canPlace(placing ? FUI.t : moving.t, x, y, moving) ? `<button class="fslot" data-slot="${x},${y}" style="left:${x * tile}px;top:${y * tile}px"></button>` : ""; }).join("") : ""}
       ${F.grid.map(s => structHTML(s, tile)).join("")}
-      ${placing || moving ? "" : herd.map((g, i) => `<button class="fherd" data-pet="${g.id}" style="left:${(hashStr(g.id) % (FARM_COLS * tile - tile)) }px;top:${(hashStr(g.id + "y") % (H - tile))}px">${guineaSVG(g, { size: Math.round(tile * .9), mood: mood(g) })}</button>`).join("")}
+      ${placing || moving ? "" : herd.map((g, i) => `<button class="fherd" data-pet="${g.id}" aria-label="${esc(g.name)}" style="left:${(hashStr(g.id) % (FARM_COLS * tile - tile)) }px;top:${(hashStr(g.id + "y") % (H - tile))}px">${guineaSVG(g, { size: Math.round(tile * .9), mood: mood(g) })}${needIcons(g) ? `<i class="fh-need">${needList(g).find(n => n[1] !== "Sleeping")[0]}</i>` : ""}</button>`).join("")}
       ${placing || moving ? "" : farmPoopHTML(tile, H, occ)}
     </div>
     ${undoButtonHTML()}
@@ -108,7 +108,7 @@ PLACE_VIEWS.farm = (el) => {
   wireCommon(el);
   // guineas wander around the farm
   const iv = setInterval(() => { $$(".fherd", el).forEach(b => { if (Math.random() < .35) { b.style.left = Math.random() * (FARM_COLS * tile - tile) + "px"; b.style.top = Math.random() * (H - tile) + "px"; const s = b.querySelector("svg"); if (s) { s.classList.add("walking"); setTimeout(() => s.classList.remove("walking"), 1800); } } }); const rc = farmReadyCoins(); $$(".coin-bubble", el).forEach(cb => { const s = F.grid.find(x => x.id === cb.dataset.s); if (s) cb.textContent = "💰" + Math.floor(shopStored(s)); }); }, 2200);
-  $$("[data-pet]", el).forEach(b => b.onclick = () => { play("wheek"); go("pet/" + b.dataset.pet); });
+  $$("[data-pet]", el).forEach(b => b.onclick = () => { play("wheek"); farmGuineaSheet(G.guineas.find(x => x.id === b.dataset.pet)); });
   $("[data-build]", el).onclick = () => { play("click"); buildSheet(); };
   const c = $("[data-cancel]", el); if (c) c.onclick = () => { FUI.mode = null; play("click"); render(); };
   const col = $("[data-collect]", el); if (col) col.onclick = () => collectAll(col);
@@ -175,6 +175,18 @@ function farmForSale(el) {
 }
 
 /* ---------- building ---------- */
+/* tap a farm guinea: see how it's doing and take care of it */
+function farmGuineaSheet(g) {
+  if (!g) return;
+  const nl = needList(g);
+  const m = openModal(`<div class="center fg-sheet"><div class="fg-art">${guineaSVG(g, { size: 96, mood: mood(g) })}</div><h2>${esc(g.name)} ${sexIco(g)}</h2>
+    <p class="fg-needs ${nl.length ? "bad" : ""}">${nl.length ? esc(needText(g)) : "😊 Happy and healthy!"}</p>
+    <div class="stats">${bar("Food", g.food, "🍽️")}${bar("Fun", g.joy, "🎈")}${bar("Clean", g.clean, "🫧")}${bar("Health", g.health, "❤️")}${bar("Energy", g.energy ?? 80, "⚡")}</div>
+    <div class="mrow col"><button class="btn green" data-care>🧡 Take care of ${esc(g.name)}</button>${g.sick ? `<button class="btn sky" data-vet>🏥 Take to the vet</button>` : ""}<button class="btn white" data-info>📋 About ${esc(g.name)}</button></div></div>`);
+  $("[data-care]", m.el).onclick = () => { m.close(); setTimeout(() => careFor(g), 200); };
+  $("[data-info]", m.el).onclick = () => { m.close(); setTimeout(() => go("pet/" + g.id), 200); };
+  const v = $("[data-vet]", m.el); if (v) v.onclick = () => { m.close(); setTimeout(() => go("place/vet"), 200); };
+}
 function buildSheet() {
   const m = openModal(`<h2>🔨 Build</h2><p class="muted center">Pick something, then tap where it goes on your farm.</p>
     <div class="tabs scroll" id="fbTabs">${FB_TABS.map(([k, n]) => `<button class="tab ${FUI.tab === k ? "on" : ""}" data-fbt="${k}">${n}</button>`).join("")}</div><div id="fbList"></div>`, { cls: "build-modal" });

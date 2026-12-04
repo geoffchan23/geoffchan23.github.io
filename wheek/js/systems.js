@@ -75,7 +75,7 @@ function tick() {
   for (const g of G.guineas) { const st = stageOf(g); if (!g.stage) g.stage = st; else if (g.stage !== st) { const from = g.stage; g.stage = st; if (G.flags.intro) queueEvent({ type: "grew", id: g.id, from, to: st }); } }
   if (!G.guineas.length) grandmaRescue();
   if (!G.guineas.find(g => g.id === G.active)) G.active = G.guineas[0].id;
-  // packages: one per new hour, max 3 waiting, max PKG_PER_DAY a day
+  // packages: one a day (PKG_PER_DAY), arriving in the first new hour you play
   const h = hourIdx();
   if (h > G.lastPkgHour) {
     const n = Math.min(3, h - G.lastPkgHour);
@@ -91,7 +91,7 @@ function tick() {
   for (const g of G.guineas) if (g.sick && !g.sickNote) { g.sickNote = 1; queueEvent({ type: "sick", id: g.id }); }
   saveSoon();
 }
-const PKG_PER_DAY = 6;
+const PKG_PER_DAY = 1;
 function pkgsLeftToday() { const k = dayKey(); if (!G.pkgDay || G.pkgDay.d !== k) G.pkgDay = { d: k, n: 0 }; return Math.max(0, PKG_PER_DAY - G.pkgDay.n); }
 const dayKey = (t = now()) => { const d = new Date(t); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
 function dailyCheck() {
@@ -158,7 +158,43 @@ function useOn(g, id) {
 }
 
 /* ---------- breeding ---------- */
+/* family: guineas that share a parent or grandparent, or are each other's parent or grandparent,
+   can't date. pids = parent ids, gpids = grandparent ids. Older babies only saved parent NAMES,
+   so famFix() fills in ids from names once. */
+function famFix() {
+  const all = [...G.guineas, ...(G.nursery || [])];
+  const byName = n => { const m = all.filter(x => x.name === n); return m.length === 1 ? m[0].id : "name:" + n; };
+  all.forEach(g => { if (!g.pids && g.parents) g.pids = g.parents.map(byName); });
+  all.forEach(g => { if (!g.gpids && g.pids) g.gpids = g.pids.flatMap(id => (all.find(x => x.id === id) || {}).pids || []); });
+}
+function famOf(g) { return new Set([g.id, ...(g.pids || []), ...(g.gpids || [])]); }
+function familyWord(a, b) {
+  famFix();
+  const pa = a.pids || [], pb = b.pids || [];
+  if (pa.includes(b.id) || pb.includes(a.id)) return pa.includes(b.id) ? (b.sex === "sow" ? "mom" : "dad") : (a.sex === "sow" ? "mom" : "dad");
+  if (pa.some(x => pb.includes(x))) return "sibling";
+  if ((a.gpids || []).includes(b.id) || (b.gpids || []).includes(a.id)) return "grandparent";
+  const fa = famOf(a); for (const x of famOf(b)) if (fa.has(x)) return "family";
+  return null;
+}
+/* what g is to other, for the date cards: "Bro's sister", "Bro's mom" */
+function relLabel(g, other) {
+  const w = familyWord(g, other); if (!w) return "";
+  const girl = g.sex === "sow";
+  if (w === "sibling") return girl ? "sister" : "brother";
+  if (w === "mom" || w === "dad") return (other.pids || []).includes(g.id) ? (girl ? "mom" : "dad") : (girl ? "daughter" : "son");
+  if (w === "grandparent") return (other.gpids || []).includes(g.id) ? (girl ? "grandma" : "grandpa") : (girl ? "granddaughter" : "grandson");
+  return "cousin";
+}
+function famReason(a, b) {
+  const w = familyWord(a, b); if (!w) return "";
+  if (w === "sibling") return `${a.name} and ${b.name} are brother and sister! Guineas can't date their family.`;
+  if (w === "mom" || w === "dad") { const kid = (a.pids || []).includes(b.id) ? a : b, par = kid === a ? b : a; return `${par.name} is ${kid.name}'s ${w}! Guineas can't date their family.`; }
+  if (w === "grandparent") return `${a.name} and ${b.name} are grandparent and grandkid! Guineas can't date their family.`;
+  return `${a.name} and ${b.name} are cousins or family. Guineas can't date their family.`;
+}
 function startDate(sow, boar) {
+  if (familyWord(sow, boar)) return false;
   const potion = has("lovepotion");
   const chance = potion || eventOn("love") ? 1 : .7;
   sow.lastMate = boar.lastMate = now();
@@ -168,7 +204,7 @@ function startDate(sow, boar) {
   let n = weighted([{ v: 1, w: 25 }, { v: 2, w: 40 }, { v: 3, w: 25 }, { v: 4, w: 10 }]).v;
   if (potion) n++; if (eventOn("love") && Math.random() < .3) n++;
   const mango = has("mango"); if (mango) addItem("mango", -1);
-  sow.preg = { due: now() + hrs * HOUR, dad: boar.id, dadName: boar.name, dadGenes: boar.genes, dadGen: boar.gen || 1, n: Math.min(n, 5), mut: (mango ? 6 : 1) * (eventOn("babyboom") ? 2 : 1) * (hasPower(sow, "babymagic") || hasPower(boar, "babymagic") ? 3 : 1) };
+  sow.preg = { due: now() + hrs * HOUR, dad: boar.id, dadPids: boar.pids || null, dadName: boar.name, dadGenes: boar.genes, dadGen: boar.gen || 1, n: Math.min(n, 5), mut: (mango ? 6 : 1) * (eventOn("babyboom") ? 2 : 1) * (hasPower(sow, "babymagic") || hasPower(boar, "babymagic") ? 3 : 1) };
   addXP(15); saveSoon();
   return true;
 }
@@ -178,6 +214,7 @@ function giveBirth(mom) {
   for (let i = 0; i < p.n; i++) {
     const genes = inherit(mom.genes, p.dadGenes, { mutBoost: p.mut || 1 });
     const b = makeGuinea({ genes, gen: Math.max(mom.gen || 1, p.dadGen || 1) + 1, parents: [mom.name, p.dadName], food: 90, joy: 90, clean: 100 });
+    b.pids = [mom.id, p.dad]; b.gpids = [...(mom.pids || []), ...(p.dadPids || [])];
     const where = (mom.home && roomIn(mom.home) > 0) ? mom.home : freeHome();
     if (where) { b.home = where; G.guineas.push(b); } else { b.home = "nursery"; G.nursery.push(b); }
     babies.push(b); noteCoat(b);

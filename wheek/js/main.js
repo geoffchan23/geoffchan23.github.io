@@ -23,13 +23,25 @@
   startCloud();
   loveTick(true);
   // PWA
+  /* a new version finished downloading: one tap saves and reloads into it */
+  window.showUpdateBar = () => {
+    if (document.getElementById("updBar")) return;
+    const b = document.createElement("button"); b.id = "updBar"; b.className = "upd-bar";
+    b.innerHTML = `<span class="upd-ico">🎁</span><span class="upd-t"><b>New update ready!</b><small>Tap to get it. Your guineas are saved.</small></span><span class="upd-go">Update</span>`;
+    b.onclick = () => { b.disabled = true; b.querySelector("b").textContent = "Updating..."; try { save(); } catch {} setTimeout(() => location.reload(), 200); };
+    document.body.appendChild(b);
+  };
   addEventListener("beforeinstallprompt", e => { e.preventDefault(); window.__installPrompt = e; });
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").then(reg => {
       reg.addEventListener("updatefound", () => {
         const nw = reg.installing; if (!nw) return;
-        nw.addEventListener("statechange", () => { if (nw.state === "installed" && navigator.serviceWorker.controller) toast("Wheek World got an update! It'll be ready next time you open it.", "🎁"); });
+        nw.addEventListener("statechange", () => { if (nw.state === "installed" && navigator.serviceWorker.controller) showUpdateBar(); });
       });
+      // phones keep the app open for days, so look for updates whenever it comes back and every 20 min
+      const look = () => { try { reg.update(); } catch {} };
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) look(); });
+      setInterval(look, 20 * 60 * 1000);
     }).catch(() => {});
   }
 })();

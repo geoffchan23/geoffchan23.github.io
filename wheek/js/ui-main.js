@@ -19,7 +19,7 @@ function render() {
   const keepY = same ? scrollY : 0;
   const keepX = same ? $$(".tabs.scroll").map(t => t.scrollLeft) : [];
   if (viewCleanup) { try { viewCleanup(); } catch (e) { console.error(e); } viewCleanup = null; }
-  ROUTE.name = r.name; ROUTE.arg = r.arg; ROUTE.inGame = r.name === "play"; if (typeof OUT_STATE !== "undefined") { if (r.name === "home") OUT_STATE.companion = null; if (r.name !== "out" && r.name !== "play") OUT_STATE.arrived = null; }
+  ROUTE.name = r.name; ROUTE.arg = r.arg; ROUTE.inGame = r.name === "play"; if (typeof CARE !== "undefined" && CARE && !CARE_OK.includes(r.name)) careEnd(false); if (typeof OUT_STATE !== "undefined") { if (r.name === "home") OUT_STATE.companion = null; if (r.name !== "out" && r.name !== "play") OUT_STATE.arrived = null; }
   document.body.dataset.route = r.name;
   const view = $("#view");
   const fn = VIEWS[r.name] || VIEWS.home;
@@ -86,6 +86,31 @@ function sexIco(g) { const s = SEX[g.sex]; return `<span class="sex" style="colo
 
 /* ---------- HOME (the hutch) ---------- */
 let boopState = { last: 0, combo: 0 };
+/* ---------- caring for any guinea (farm guineas too) on the home screen ----------
+   Taking care of a guinea brings it home for a visit as your buddy. Done (or leaving for
+   the farm, guinea list, map...) puts your real buddy back. */
+let CARE = null;
+const CARE_OK = ["home", "play", "out", "walk", "shop"];
+function careFor(g, then) {
+  if (!g) return;
+  if (G.active !== g.id) CARE = { id: g.id, prev: CARE ? CARE.prev : G.active, back: location.hash.replace(/^#\/?/, "") || "pets" };
+  G.active = g.id; saveSoon(); play("wheek"); go("home");
+  if (then) setTimeout(then, 380);
+}
+function careEnd(goBack) {
+  const c = CARE; CARE = null; if (!c) return;
+  if (G.guineas.find(x => x.id === c.prev)) G.active = c.prev; saveSoon();
+  if (goBack) go(c.back);
+}
+function needList(g) {
+  return [g.sick && ["🤒", "Sick"], isAsleep(g) && ["💤", "Sleeping"], g.food < 35 && ["🍽️", "Hungry"], g.clean < 35 && ["🫧", "Dirty"], tuftCount(g) >= 5 && ["🪮", "Messy fur"], g.joy < 35 && ["🎈", "Bored"]].filter(Boolean);
+}
+const needIcons = g => needList(g).filter(n => n[1] !== "Sleeping").map(n => n[0]).join("");
+const needText = g => needList(g).map(n => n.join(" ")).join(" · ");
+function careStripHTML(g) {
+  if (!CARE || CARE.id !== g.id) { CARE = null; return ""; }
+  return `<div class="care-strip"><span>${g.home === "farm" ? "🌾" : "🏠"} <b>${esc(g.name)}</b> is visiting</span><button class="btn small green" data-caredone>✓ Done</button></div>`;
+}
 VIEWS.home = (el) => {
   const g = activeG();
   const others = hutchList().filter(x => x.id !== g.id);
@@ -94,7 +119,7 @@ VIEWS.home = (el) => {
   const courier = pk ? COURIERS.find(c => c.id === pk.courier) : null;
   const need = { food: g.food < 40, toy: g.joy < 40, care: g.clean < 40 || g.sick || tuftCount(g) >= 5 };
   const act = (k, ico, label, attr) => `<button class="act ${need[k] ? "need" : ""}" ${attr}><span>${ico}</span>${label}${need[k] ? `<i class="badge">!</i>` : ""}</button>`;
-  el.innerHTML = `
+  el.innerHTML = `${careStripHTML(g)}
     <section class="room has-shelf" style="--wall:${wall.css};--floor:${floor.css}">
       <div class="wall"></div><div class="floor"></div>
       ${G.home.rug && ITEM[G.home.rug] ? `<div class="rug" style="background:${ITEM[G.home.rug].css}"></div>` : ""}
@@ -129,6 +154,7 @@ VIEWS.home = (el) => {
   $("#dress", el).onclick = () => { play("click"); openWardrobe(g); };
   const pn = $("[data-powers]", el); if (pn) pn.onclick = () => { play("sparkle"); powerToast(g); };
   $("[data-deco]", el).onclick = () => { play("click"); bagTab = "decor"; go("bag"); };
+  const cd = $("[data-caredone]", el); if (cd) cd.onclick = () => { play("click"); careEnd(true); };
   const gout = $("[data-goout]", el); if (gout) gout.onclick = () => { play("click"); openOutings(g); };
   $("[data-homegames]", el).onclick = () => { play("click"); if (isAsleep(g)) { wakeUp(g, "action"); setTimeout(() => openHomeGames(g), 900); return; } openHomeGames(g); };
   const cr = $("#courier", el); if (cr) cr.onclick = () => openPackage(G.packages[0]);

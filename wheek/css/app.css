@@ -924,6 +924,23 @@ body.in-game #undoBar { display: none; }
 body.in-outing #nav { display: none; }
 body.in-outing #view { padding-bottom: 0; }
 #undoBar { z-index: 45; }
+/* update ready */
+.upd-bar { position: fixed; left: 50%; bottom: calc(var(--nav-h) + var(--safe-bottom) + 10px); transform: translateX(-50%); z-index: 46; width: min(420px, calc(100vw - 24px)); display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 3px solid var(--ink); border-radius: 18px; background: #fff3a8; box-shadow: 0 5px 0 var(--ink); color: var(--ink); text-align: left; font: inherit; animation: updIn .4s cubic-bezier(.2,1.4,.4,1); }
+.upd-bar .upd-ico { font-size: 28px; } .upd-bar .upd-t { flex: 1; display: flex; flex-direction: column; } .upd-bar .upd-t b { font-size: 16px; } .upd-bar .upd-t small { font-size: 12px; opacity: .8; }
+.upd-bar .upd-go { background: var(--green, #5cc24a); color: #fff; font-weight: 900; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 12px; }
+body.in-game .upd-bar { display: none; }
+@keyframes updIn { from { transform: translate(-50%, 30px); opacity: 0; } }
+/* caring for a visiting guinea */
+.care-strip { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 10px 0; padding: 6px 6px 6px 12px; border: 3px solid var(--ink); border-radius: 14px; background: #ffe2c2; font-size: 14px; }
+.care-strip .btn { white-space: nowrap; flex: none; }
+.care-strip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.care-btn .ci { font-size: .9em; margin-left: 4px; }
+.fherd .fh-need { position: absolute; top: 2px; right: 2px; font-style: normal; font-size: 15px; line-height: 1; background: #fff; border: 2px solid var(--ink); border-radius: 50%; width: 24px; height: 24px; display: grid; place-items: center; animation: pulseSoft 1.4s ease-in-out infinite; pointer-events: none; }
+.fg-sheet .fg-art { display: flex; justify-content: center; } .fg-sheet h2 { margin: 2px 0; }
+.fg-sheet .fg-needs { font-weight: 800; margin: 2px 0 6px; }
+.fg-sheet .stats .stat { margin: 2px 0; } .fg-sheet .fg-needs.bad { color: #c0203a; }
+.fg-sheet .stats { text-align: left; margin-bottom: 10px; }
+.mrow.col { flex-direction: column; align-items: stretch; } .mrow.col .btn { flex: none; }
 .out-stage { position: relative; height: calc(100dvh - var(--top-h, 64px)); min-height: 480px; overflow: hidden; }
 .out-hd { position: absolute; z-index: 20; top: 8px; left: 8px; right: 8px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
 .out-hd > * { pointer-events: auto; }

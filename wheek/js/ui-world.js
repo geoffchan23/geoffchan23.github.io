@@ -305,7 +305,7 @@ PLACE_VIEWS.meadow = (el) => {
 PLACE_VIEWS.post = (el) => {
   el.innerHTML = placeHeader("post") + `<div class="pad">
     ${npcBox("pidge")}
-    ${(() => { const left = pkgsLeftToday(); return `<div class="card next-pk">${left ? `📬 Next delivery in <b>${minsLeftInHour()} min</b>.` : `😴 The couriers are done for today. <b>New packages tomorrow!</b>`}<br><small>Up to <b>${PKG_PER_DAY} packages a day</b>, one per hour. <b>${PKG_PER_DAY - left}/${PKG_PER_DAY}</b> delivered today. Up to 3 wait for you.</small></div>`; })()}
+    ${(() => { const left = pkgsLeftToday(); return `<div class="card next-pk">${left ? `📬 Next delivery in <b>${minsLeftInHour()} min</b>.` : `😴 Today's package came already. <b>A new one comes tomorrow!</b>`}<br><small><b>One package a day.</b> <b>${PKG_PER_DAY - left}/${PKG_PER_DAY}</b> delivered today. Unopened ones wait for you (up to 3).</small></div>`; })()}
     <h2 class="sec">Waiting for you</h2>
     ${G.packages.length ? `<div class="list">${G.packages.map((p, i) => { const c = COURIERS.find(x => x.id === p.courier) || COURIERS[0]; return `<div class="row card"><span class="big-emoji sm">${c.ico}</span><div class="row-txt"><b>${p.welcome ? "Welcome Package" : esc(c.name)}</b><small>Arrived ${dur(now() - p.at)} ago</small></div><button class="btn small pink" data-open="${i}">Open 📦</button></div>`; }).join("")}</div>` : `<p class="muted center">No packages right now. Come back next hour!</p>`}
     <h2 class="sec">Couriers of Wheek World</h2>
