@@ -1,112 +1,89 @@
-// Question sets for French vocabulary: practice tests and drills.
-// Rule: a word (or its masculine/feminine partner) appears in only one question per set,
-// and multiple-choice options never come from words asked elsewhere in the set.
-import { WORDS, BY, LISTS, concept, enLabel, checkWrite } from './french.js';
+// Question builders and marking for the Matter quiz.
+import { WORDS, BY, FLOW, FLOW_IDS, BOXES } from './matter.js';
 import { state, masteryLevel } from '../../katara-kitchen/js/state.js';
 
 export const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-export const pick = (a) => a[Math.floor(Math.random() * a.length)];
+export const WORD_IDS = WORDS.map(w => w.id);
+export const ALL_IDS = [...WORD_IDS, ...FLOW_IDS];
 
 export const SECTIONS = [
-  { key: 'match', name: 'Matching', short: 'Match', color: '#7fd8be' },
-  { key: 'write', name: 'Write it in English', short: 'Write', color: '#8ec9ff' },
+  { key: 'match', name: 'Matching', color: '#7fd8be' },
+  { key: 'flow', name: 'Matter flowchart', color: '#c7b5ff' },
 ];
 
-export const wordsIn = (list) => WORDS.filter(w => list === 'all' || w.list === list).map(w => w.id);
-
 /* ---------- weak words come up more ---------- */
-export function weight(id) {
-  const m = state.mastery[id];
-  if (!m || !m.seen) return 2;
-  const h = (m.h || []).slice(-3), miss = h.filter(x => !x).length;
-  return Math.max(0.35, 0.6 + miss * 0.9 - (h.length - miss) * 0.15);
+const hist = (id) => { const m = state.mastery[id]; return m && m.seen ? (m.h || []).slice(-3) : null; };
+export function weakIds(pool = ALL_IDS) {
+  return pool.filter(id => { const h = hist(id); return h && (h[h.length - 1] === false || h.filter(Boolean).length < Math.min(2, h.length)); });
 }
-const wpick = (ids) => { const ws = ids.map(weight); let r = Math.random() * ws.reduce((a, b) => a + b, 0); for (let k = 0; k < ids.length; k++) { r -= ws[k]; if (r <= 0) return ids[k]; } return ids[ids.length - 1]; };
-// n distinct concepts (one word from each gender pair), weighted toward weak words
-export function pickWords(n, pool) {
-  const out = []; let cand = [...pool];
-  while (out.length < n && cand.length) { const id = wpick(cand); out.push(id); cand = cand.filter(x => concept(x) !== concept(id)); }
-  return out;
+const weight = (id) => { const h = hist(id); if (!h) return 2; const miss = h.filter(x => !x).length; return Math.max(0.35, 0.6 + miss * 0.9 - (h.length - miss) * 0.15); };
+const weightedOrder = (ids) => { const out = [], left = [...ids]; while (left.length) { const ws = left.map(weight); let r = Math.random() * ws.reduce((a, b) => a + b, 0), k = 0; for (; k < left.length - 1; k++) { r -= ws[k]; if (r <= 0) break; } out.push(...left.splice(k, 1)); } return out; };
+
+/* ---------- questions ---------- */
+// Matching: each row is an exact definition; the word bank holds the words.
+export const makeMatch = (ids = WORD_IDS) => ({ type: 'match', ids: shuffle(ids), bank: shuffle(ids) });
+
+// Flowchart. Branch order is shuffled so she can't just remember "yes is always first".
+// mode 'labels': fill in the yes/no on each branch (like the quiz).
+// mode 'full': also fill in every box.
+export function makeFlow(mode = 'labels') {
+  const order = Object.fromEntries(FLOW.q.map(q => [q.id, Math.random() < 0.5 ? ['yes', 'no'] : ['no', 'yes']]));
+  return { type: 'flow', mode, order, resp: {}, boxes: {} };
 }
-export const concepts = (pool) => [...new Set(pool.map(concept))];
-export function weakWords(list = 'all') {
-  return wordsIn(list).filter(id => { const m = state.mastery[id]; if (!m || !m.seen) return false; const h = (m.h || []).slice(-3); return h[h.length - 1] === false || h.filter(Boolean).length < Math.min(2, h.length); });
+// every blank in a flowchart, with its right answer
+export function flowSlots(it) {
+  const s = [];
+  for (const q of FLOW.q) it.order[q.id].forEach((label, b) => {
+    s.push({ key: `${q.id}:${b}:label`, q: q.id, kind: 'label', answer: label });
+    if (it.mode === 'full') s.push({ key: `${q.id}:${b}:box`, q: q.id, kind: 'box', answer: q[label] });
+  });
+  return s;
 }
 
-/* ---------- single questions ---------- */
-export const makeWrite = (id) => ({ type: 'write', id, prompt: BY[id].fr });
-// French -> pick English. Distractors come only from `others` (words not asked in this set).
-export function makeMC(id, others) {
-  const w = BY[id];
-  let pool = shuffle(others.filter(x => x !== id && enLabel(x) !== enLabel(id)));
-  const sameList = pool.filter(x => BY[x].list === w.list);
-  pool = [...sameList, ...pool.filter(x => BY[x].list !== w.list)];
-  const seen = new Set([enLabel(id)]), wrong = [];
-  for (const x of pool) { if (wrong.length >= 3) break; if (!seen.has(enLabel(x))) { seen.add(enLabel(x)); wrong.push(x); } }
-  return { type: 'mc', id, prompt: w.fr, options: shuffle([{ label: enLabel(id), correct: true }, ...wrong.map(x => ({ label: enLabel(x), correct: false }))]) };
+// Definition -> which word? (4 choices)
+export function makeMC(id) {
+  const wrong = shuffle(WORD_IDS.filter(x => x !== id)).slice(0, 3);
+  return { type: 'mc', id, prompt: BY[id].def, options: shuffle([{ label: BY[id].word, correct: true }, ...wrong.map(x => ({ label: BY[x].word, correct: false }))]) };
 }
-// English -> pick French
-export function makeRev(id, others) {
-  const w = BY[id];
-  let pool = shuffle(others.filter(x => x !== id && concept(x) !== concept(id)));
-  pool = [...pool.filter(x => BY[x].list === w.list), ...pool.filter(x => BY[x].list !== w.list)];
-  const wrong = pool.slice(0, 3);
-  return { type: 'rev', id, prompt: enLabel(id), options: shuffle([{ label: w.fr, correct: true }, ...wrong.map(x => ({ label: BY[x].fr, correct: false }))]) };
-}
-// Matching board: French words with blanks, English word bank. Gender pairs stay together on one board.
-export function makeMatch(ids) {
-  const rows = shuffle(ids);
-  return { type: 'match', ids: rows, bank: shuffle(rows) };
+// Word -> which exact definition? (3 choices)
+export function makeRev(id) {
+  const wrong = shuffle(WORD_IDS.filter(x => x !== id)).slice(0, 2);
+  return { type: 'rev', id, prompt: BY[id].word, options: shuffle([{ label: BY[id].def, correct: true }, ...wrong.map(x => ({ label: BY[x].def, correct: false }))]) };
 }
 
-/* ---------- practice test (her test format: matching + write in English) ---------- */
-export function makeTest(list = 'all') {
-  const pool = wordsIn(list);
-  const nConcepts = concepts(pool).length;
-  const nMatchC = list === 'all' ? 7 : Math.min(6, Math.floor(nConcepts * 0.4));
-  const nWrite = Math.min(12, nConcepts - nMatchC);
-  const writeIds = pickWords(nWrite, pool);
-  const used = new Set(writeIds.map(concept));
-  const rest = pool.filter(id => !used.has(concept(id)));
-  // matching takes whole concepts: both nerveux and nerveuse, like on her sheet
-  const matchC = pickWords(nMatchC, rest).map(concept);
-  const matchIds = rest.filter(id => matchC.includes(concept(id))).slice(0, 8);
-  return [
-    { ...makeMatch(matchIds), section: 'match' },
-    ...writeIds.map(id => ({ ...makeWrite(id), section: 'write' })),
-  ];
-}
+/* ---------- practice quiz: like the real one ---------- */
+export const makeTest = () => [{ ...makeMatch(), section: 'match' }, { ...makeFlow('labels'), section: 'flow' }];
 
 /* ---------- drills ---------- */
-// kind: write | mc | rev | match | weak. Distractors come from words not in the drill.
-export function makeDrill(kind, list = 'all', poolOverride) {
-  const pool = poolOverride && poolOverride.length ? poolOverride : wordsIn(list);
-  const listPool = wordsIn(list);
-  if (kind === 'match') { const c = pickWords(Math.min(6, concepts(pool).length), pool).map(concept); return [makeMatch(pool.filter(id => c.includes(concept(id))).slice(0, 8))]; }
-  const n = Math.min(10, concepts(pool).length);
-  const ids = pickWords(n, pool);
-  const inSet = new Set(ids.map(concept));
-  let others = listPool.filter(id => !inSet.has(concept(id)));
-  if (others.length < 6) others = WORDS.map(w => w.id).filter(id => !inSet.has(concept(id)));
-  if (kind === 'write') return ids.map(makeWrite);
-  if (kind === 'mc') return ids.map(id => makeMC(id, others));
-  if (kind === 'rev') return ids.map(id => makeRev(id, others));
-  // weak words: round 1 = each word once (recognise it), round 2 = write it from memory
-  const r1 = ids.map((id, i) => (i % 2 ? makeRev(id, others) : makeMC(id, others)));
-  const r2 = shuffle(ids).map((id, i) => ({ ...makeWrite(id), round: 2, roundStart: i === 0 }));
-  return [...r1, ...r2];
+export function makeDrill(kind, pool) {
+  if (kind === 'match') return [makeMatch()];
+  if (kind === 'flow') return [makeFlow('labels'), makeFlow('labels')];
+  if (kind === 'flowfull') return [makeFlow('full')];
+  if (kind === 'mc') return weightedOrder(WORD_IDS).map(makeMC);
+  if (kind === 'rev') return weightedOrder(WORD_IDS).map(makeRev);
+  // weak words: each weak word as "which word?", then again as "which definition?"; a flowchart if a flowchart question is weak
+  const ids = pool && pool.length ? pool : weakIds();
+  const words = ids.filter(id => BY[id]);
+  const out = [...shuffle(words).map(makeMC), ...shuffle(words).map((id, i) => ({ ...makeRev(id), round: 2, roundStart: i === 0 }))];
+  if (ids.some(id => FLOW_IDS.includes(id)) || !out.length) out.push(makeFlow('labels'));
+  return out;
 }
 
-/* ---------- grading ---------- */
-export function grade(item) {
-  const r = item.resp;
-  if (item.type === 'mc' || item.type === 'rev') return { pts: r != null && item.options[r].correct ? 1 : 0, max: 1 };
-  if (item.type === 'write') return { pts: checkWrite(item.id, r).ok ? 1 : 0, max: 1 };
-  if (item.type === 'match') { const m = r || {}; return { pts: item.ids.filter((id, i) => m[i] && enLabel(m[i]) === enLabel(id)).length, max: item.ids.length }; }
+/* ---------- marking ---------- */
+export function grade(it) {
+  const r = it.resp;
+  if (it.type === 'mc' || it.type === 'rev') return { pts: r != null && it.options[r].correct ? 1 : 0, max: 1 };
+  if (it.type === 'match') { const m = r || {}; return { pts: it.ids.filter((id, i) => m[i] === id).length, max: it.ids.length }; }
+  if (it.type === 'flow') { const s = flowSlots(it); return { pts: s.filter(x => slotValue(it, x) === x.answer).length, max: s.length }; }
   return { pts: 0, max: 1 };
 }
-export const answered = (item) => item.type === 'match' ? !!item.resp && Object.keys(item.resp).length === item.ids.length
-  : item.type === 'write' ? !!(item.resp && String(item.resp).trim()) : item.resp != null;
-export const correctText = (item) => item.type === 'rev' ? BY[item.id].fr : enLabel(item.id);
+export const slotValue = (it, s) => (s.kind === 'label' ? (it.resp || {})[s.key] : (it.boxes || {})[s.key]);
+export function answered(it) {
+  if (it.type === 'match') return !!it.resp && Object.keys(it.resp).length === it.ids.length;
+  if (it.type === 'flow') return flowSlots(it).every(s => slotValue(it, s));
+  return it.resp != null;
+}
+// For mastery: is each flowchart question fully right?
+export const flowQRight = (it) => Object.fromEntries(FLOW.q.map(q => [q.id, flowSlots(it).filter(s => s.q === q.id).every(s => slotValue(it, s) === s.answer)]));
 export const pts = (items) => items.map(grade).reduce((a, g) => ({ pts: a.pts + g.pts, max: a.max + g.max }), { pts: 0, max: 0 });
-export { LISTS, BY, WORDS, enLabel, checkWrite, masteryLevel };
+export { WORDS, BY, FLOW, FLOW_IDS, BOXES, masteryLevel };

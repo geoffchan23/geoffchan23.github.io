@@ -1,7 +1,7 @@
 {
-  "name": "Katara's French Prep",
-  "short_name": "French Prep",
-  "description": "Practice tests, drills and flashcards for Katara's French vocabulary.",
+  "name": "Katara's Quiz Prep",
+  "short_name": "Quiz Prep",
+  "description": "Science quiz prep on matter: matching and the matter flowchart.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
