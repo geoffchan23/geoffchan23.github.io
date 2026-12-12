@@ -24,17 +24,27 @@ const DEVICES = (process.env.DEVS || 'iPhone 13,iPhone SE,iPad (gen 7),iPad (gen
     const b = await engine.launch(); const ctx = await b.newContext({ ...pw.devices[dev] });
     const pg = await ctx.newPage(); const tag = dev.replace(/[^a-z0-9]+/gi, '_');
     const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-    pg.on('dialog', d => d.accept());
+    pg.on('dialog', d => { fail(`${dev} a pop-up dialog appeared (does not work on claude.ai)`); d.dismiss(); });
     const shot = (n) => pg.screenshot({ path: path.join(shotDir, `${tag}_${n}.png`), fullPage: true });
     // layout: nothing wider than the screen, no text clipped inside buttons
     const layout = async (where) => {
       const bad = await pg.evaluate(() => {
         const out = []; const W = document.documentElement.clientWidth;
         if (document.documentElement.scrollWidth > W + 1) out.push('page scrolls sideways ' + document.documentElement.scrollWidth + '>' + W);
-        for (const el of document.querySelectorAll('#app *')) {
+        for (const el of document.querySelectorAll('#app *, .srcview *')) {
+          if (el.closest('.sv-crop')) continue;
           const r = el.getBoundingClientRect(); if (!r.width) continue;
           if (r.right > W + 1 || r.left < -1) out.push('off-screen: ' + el.tagName + '.' + el.className + ' ' + (el.textContent || '').slice(0, 30));
           if ((el.matches('button, .opt, .inp, .fr-word, .fr-sent, label, .season-tag')) && el.scrollWidth > el.clientWidth + 1) out.push('clipped: ' + el.className + ' ' + (el.textContent || '').slice(0, 30));
+        }
+        // nothing sticks out of its card
+        for (const card of document.querySelectorAll('.part, .fb-card, .stage, .hero, .mode, .sv-card')) {
+          const c = card.getBoundingClientRect();
+          for (const el of card.querySelectorAll('*')) {
+            if (el.closest('.sv-crop, .sv-zoom') && !el.matches('.sv-zoom')) continue;
+            const r = el.getBoundingClientRect(); if (!r.width) continue;
+            if (r.right > c.right + 1 || r.left < c.left - 1) out.push('sticks out of ' + card.className + ': ' + el.tagName + '.' + el.className + ' ' + (el.textContent || '').slice(0, 20));
+          }
         }
         // overlapping siblings inside rows/grids
         for (const g of document.querySelectorAll('.opts3, .seasons, .modes, .alist li, .bar, .write, .parts, .actions, .fb-card')) {
@@ -132,24 +142,86 @@ const DEVICES = (process.env.DEVS || 'iPhone 13,iPhone SE,iPad (gen 7),iPad (gen
       await tap('#submit');
       if (mode === 'blank') {
         await pg.waitForSelector('.quit-confirm'); await layout('blank confirm'); await shot('quiz_blank');
-        await tap('#keep'); await pg.waitForSelector('#submit'); await tap('#submit'); await pg.waitForSelector('#yes'); await tap('#yes');
+        await tap('#hand [data-no]'); await pg.waitForSelector('#submit'); await tap('#submit'); await pg.waitForSelector('#hand [data-yes]'); await tap('#hand [data-yes]');
       }
       await pg.waitForSelector('.score');
       const score = (await pg.textContent('.score')).replace(/\s/g, '');
       if (score !== `${expect}/28`) fail(`${dev} quiz ${mode}: ${score}, expected ${expect}/28`);
       const marks = await pg.$$eval('.fixes li.no', ls => ls.length);
       if (marks !== 28 - expect) fail(`${dev} quiz ${mode}: ${marks} marked wrong, expected ${28 - expect}`);
-      if (mode === 'mixed') { await layout('quiz results'); await shot('quiz_results'); }
+      if (mode === 'mixed') {
+        await layout('quiz results'); await shot('quiz_results');
+        // every marked answer links to her page
+        const links = await pg.$$eval('.fixes .src', l => l.length); if (links !== 28) fail(`${dev} results have ${links} page links`);
+        // open a Partie B source: photo loads, highlight shows, Back closes it and stays on results
+        await pg.locator('.fixes .src[data-page="pratique"]').first().tap();
+        await pg.waitForSelector('.srcview img');
+        await pg.waitForFunction(() => document.querySelector('.srcview img').naturalWidth > 0);
+        await pg.waitForTimeout(300);
+        const hl = await pg.evaluate(() => { const z = document.querySelector('.sv-crop').getBoundingClientRect(), c = document.querySelector('.sv-scroll').getBoundingClientRect(); return z.height > 50 && z.top >= c.top - 2 && z.bottom <= c.bottom + 2; });
+        if (!hl) fail(`${dev} close-up of the line not showing`);
+        await layout('source viewer'); await shot('source');
+        await pg.goBack(); await pg.waitForTimeout(300);
+        if (await pg.$('.srcview')) fail(`${dev} Back did not close the page viewer`);
+        if (!(await pg.$('.fixes'))) fail(`${dev} Back from page viewer left the results`);
+        await pg.locator('.fixes .src').first().tap(); await pg.waitForSelector('.srcview'); await tap('#sv-close'); await pg.waitForTimeout(200);
+        if (await pg.$('.srcview')) fail(`${dev} Close did not close the viewer`);
+        // refresh keeps the marked quiz
+        await pg.reload(); await pg.waitForSelector('.fixes');
+        if ((await pg.textContent('.score')).replace(/\s/g, '') !== score) fail(`${dev} results lost on refresh`);
+      }
       console.log(`${dev} quiz ${mode}: ${score}`);
       await tap('#home'); await pg.waitForSelector('.mode');
     }
+
+    // ---- resume: game ----
+    await tap('.m-game'); await pg.waitForSelector('.qcard');
+    for (let k = 0; k < 3; k++) {
+      if (k) { await tap('#next'); await pg.waitForSelector('.qcard'); }
+      if (await pg.$('form.write')) { await pg.locator('#ans').tap(); await pg.fill('#ans', 'qqq'); await tap('#check'); }
+      else await tap('.opt');
+      await pg.waitForSelector('.fb-card');
+    }
+    const before = { word: await pg.textContent('#q'), count: await pg.textContent('.count') };
+    await pg.reload(); await pg.waitForSelector('.fb-card');
+    if (await pg.textContent('#q') !== before.word || await pg.textContent('.count') !== before.count) fail(`${dev} game did not resume after refresh`);
+    if (!(await pg.$eval('#fb .src', e => !!e))) fail(`${dev} feedback has no page link`);
+    await pg.goBack(); await pg.waitForSelector('.mode');
+    if (!(await pg.textContent('.m-game')).includes('Continue: question 3 of 12')) fail(`${dev} home does not offer to continue the game: ` + await pg.textContent('.m-game'));
+    await tap('.m-game'); await pg.waitForSelector('.fb-card'); await tap('#next');
+    if ((await pg.textContent('.count')) !== '4/12') fail(`${dev} after resume expected 4/12`);
+    await tap('#new-round'); await tap('#restart [data-no]'); if ((await pg.textContent('.count')) !== '4/12') fail(`${dev} keep going changed the round`);
+    await tap('#new-round'); await tap('#restart [data-yes]'); await pg.waitForSelector('.qcard');
+    if ((await pg.textContent('.count')) !== '1/12') fail(`${dev} new round did not start at 1/12`);
+    await layout('game restart'); await tap('#back'); await pg.waitForSelector('.mode');
+
+    // ---- resume: quiz ----
+    await tap('.m-quiz'); await pg.waitForSelector('.alist');
+    await pg.locator('#a0').tap(); await pg.locator('#a0').pressSequentially('hello');
+    await pg.locator('#a1').tap(); await pg.locator('#a1').pressSequentially('there');
+    const pick = await pg.$eval('.opt[data-k="2"]', e => e.dataset.o); await tap('.opt[data-k="2"]');
+    const firstLabel = await pg.textContent('.alist label');
+    await pg.reload(); await pg.waitForSelector('.alist');
+    const v = await pg.$$eval('.alist .inp', is => is.slice(0, 3).map(i => i.value));
+    if (v.join('|') !== 'hello|there|' || await pg.textContent('.alist label') !== firstLabel) fail(`${dev} quiz answers lost on refresh: ` + v);
+    if (!(await pg.$eval('.opt[data-k="2"].on', e => e.dataset.o === undefined ? '' : e.dataset.o)).includes(pick)) fail(`${dev} quiz choice lost on refresh`);
+    if ((await pg.textContent('#left')) !== '3/28 done') fail(`${dev} counter after refresh: ` + await pg.textContent('#left'));
+    await pg.goBack(); await pg.waitForSelector('.mode');
+    if (!(await pg.textContent('.m-quiz')).includes('Continue: 3 of 28 answered')) fail(`${dev} home does not offer to continue the quiz`);
+    await pg.goForward(); await pg.waitForSelector('.alist');
+    if ((await pg.$eval('#a0', i => i.value)) !== 'hello') fail(`${dev} quiz lost after Back/Forward`);
+    await tap('#new-quiz'); await pg.waitForSelector('#restart [data-yes]'); await layout('quiz restart confirm'); await tap('#restart [data-yes]'); await pg.waitForSelector('.alist');
+    if ((await pg.textContent('#left')) !== '0/28 done' || (await pg.$eval('#a0', i => i.value)) !== '') fail(`${dev} start again did not clear the quiz`);
+    await tap('#back'); await pg.waitForSelector('.mode');
 
     // ---- word list ----
     await tap('.m-words'); await pg.waitForSelector('.wl'); await layout('words'); await tap('#cover'); await shot('words');
     const hidden = await pg.$$eval('.en-w.hid', e => e.length); if (hidden !== 14) fail('cover hides ' + hidden);
     await tap('.wl-row'); if (await pg.$$eval('.en-w.hid', e => e.length) !== 13) fail('tap does not reveal');
+    await pg.locator('.wl .src').nth(5).tap(); await pg.waitForSelector('.srcview'); await pg.waitForTimeout(300); await shot('source_vocab'); await tap('#sv-close');
     await tap('#back'); await pg.waitForSelector('.mode'); await layout('home after'); await shot('home_after');
     if (!(await pg.textContent('#app')).includes('Last practice quiz')) fail('quiz history not shown');
+    await pg.reload(); await pg.waitForSelector('.mode');
 
     errs.forEach(e => fail(`${dev} console: ${e}`));
     await b.close();
