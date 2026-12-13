@@ -1,28 +1,20 @@
 {
-  "generatedAt": "2026-12-13T02:42:16Z",
+  "generatedAt": "2026-12-13T03:42:39Z",
   "last24h": {
-    "totalTokens": 222227545,
-    "costUsd": 148.91172549999993,
+    "totalTokens": 212965723,
+    "costUsd": 144.99519149999995,
     "byModel": {
-      "claude-opus-5-5": 222227545,
+      "claude-opus-5-5": 212965723,
       "<synthetic>": 0
     }
   },
   "hourly": [
     {
-      "t": "2026-12-06T02:00:00Z",
-      "tokens": 38698839,
-      "costUsd": 23.477249249999982,
-      "byModel": {
-        "claude-opus-5-5": 38698839
-      }
-    },
-    {
       "t": "2026-12-06T03:00:00Z",
-      "tokens": 117904751,
-      "costUsd": 67.76620725000006,
+      "tokens": 2273271,
+      "costUsd": 1.226727,
       "byModel": {
-        "claude-opus-5-5": 117904751
+        "claude-opus-5-5": 2273271
       }
     },
     {
@@ -929,6 +921,22 @@
       "byModel": {
         "claude-opus-5-5": 1936542,
         "<synthetic>": 0
+      }
+    },
+    {
+      "t": "2026-12-13T02:00:00Z",
+      "tokens": 5109055,
+      "costUsd": 4.609887250000001,
+      "byModel": {
+        "claude-opus-5-5": 5109055
+      }
+    },
+    {
+      "t": "2026-12-13T03:00:00Z",
+      "tokens": 14800847,
+      "costUsd": 11.03336475,
+      "byModel": {
+        "claude-opus-5-5": 14800847
       }
     }
   ],
@@ -3364,18 +3372,18 @@
     },
     {
       "t": "2026-11-12",
-      "tokens": 509500779,
-      "costUsd": 367.2676769999999,
+      "tokens": 485023940,
+      "costUsd": 345.67494774999966,
       "byModel": {
-        "claude-opus-5-5": 509500779
+        "claude-opus-5-5": 485023940
       }
     },
     {
       "t": "2026-11-13",
-      "tokens": 794099726,
-      "costUsd": 636.9301170000001,
+      "tokens": 788521553,
+      "costUsd": 633.6011045000002,
       "byModel": {
-        "claude-opus-5-5": 794099726
+        "claude-opus-5-5": 788521553
       }
     },
     {
@@ -3633,9 +3641,11 @@
     },
     {
       "t": "2026-12-13",
-      "tokens": 0,
-      "costUsd": 0,
-      "byModel": {}
+      "tokens": 19909902,
+      "costUsd": 15.643252,
+      "byModel": {
+        "claude-opus-5-5": 19909902
+      }
     }
   ]
 }
