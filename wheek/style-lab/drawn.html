@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wheek World: hand-drawn guineas and the host bunny</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Nunito, system-ui, sans-serif; background: #f5f1ea; color: #3a302e; }
+  header, main { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+  h1, h2, h3 { font-family: Fredoka, system-ui, sans-serif; margin: 0; }
+  h1 { font-size: 30px; text-align: center; padding-top: 24px; }
+  .lede { text-align: center; max-width: 780px; margin: 8px auto 14px; color: #6a5d58; line-height: 1.45; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 6px 0; }
+  .chip { border: 2px solid #3a302e; background: #fff; border-radius: 999px; padding: 6px 13px; font: 700 14px Nunito, sans-serif; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: #3a302e; color: #fff; }
+  .how { text-align: center; color: #6a5d58; min-height: 40px; max-width: 760px; margin: 4px auto; }
+  h2.sec { font-size: 23px; margin: 26px 0 4px; }
+  .sub { color: #6a5d58; margin: 0 0 10px; }
+  .sheet { width: 100%; height: auto; display: block; border-radius: 16px; border: 3px solid #3a302e; background: #fff; }
+  .viewer { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; background: #fff; border: 3px solid #3a302e; border-radius: 18px; padding: 14px; }
+  .stage { border-radius: 12px; overflow: hidden; touch-action: none; cursor: grab; position: relative; }
+  .stage canvas { width: 100%; height: auto; display: block; }
+  .hint { position: absolute; left: 8px; bottom: 6px; font-size: 12px; background: #ffffffcc; padding: 2px 7px; border-radius: 7px; color: #7a6a66; }
+  .roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .role { background: #fff; border: 3px solid #3a302e; border-radius: 14px; overflow: hidden; }
+  .role canvas { width: 100%; height: auto; display: block; }
+  .role div { padding: 6px 10px; font-size: 13px; } .role b { font-family: Fredoka, sans-serif; font-size: 15px; }
+  .busy { text-align: center; color: #8a7a76; font-weight: 700; min-height: 22px; }
+  .strip { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; margin-bottom: 8px; }
+  .strip canvas { width: 100%; height: auto; display: block; border-radius: 8px; }
+  @media (max-width: 820px) { .viewer { grid-template-columns: 1fr; } .strip { grid-template-columns: repeat(4, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hand-drawn guineas + the host bunny</h1>
+  <p class="lede">Drawn look on the outside, 3D on the inside: the outline is traced off a hidden 3D model and redrawn as real strokes, and the faces, toes and costumes are pinned to it, so they still turn all the way round.</p>
+  <div class="bar" id="styles"></div>
+  <p class="how" id="how"></p>
+  <div class="busy" id="busy">Building…</div>
+</header>
+<main>
+  <h2 class="sec">The herd</h2>
+  <canvas class="sheet" id="herd" width="1200" height="300"></canvas>
+  <h2 class="sec">Spin one</h2>
+  <div class="bar" id="who"></div>
+  <div class="viewer"><div class="stage" id="stage"><canvas id="big" width="600" height="480"></canvas><div class="hint">Drag to spin · double-tap to auto-spin</div></div>
+    <div><h3 id="wname" style="font-size:24px"></h3><p class="sub">Tap a face to try it:</p><div class="bar" id="exprs" style="justify-content:flex-start"></div></div></div>
+  <h2 class="sec">The host bunny plays every NPC</h2>
+  <p class="sub">Same bunny, different job: an apron at Squeakmart, shades in Lucky Hollow, a wizard hat as the Wandering Merchant…</p>
+  <div class="roles" id="roles"></div>
+  <h2 class="sec">360° turnarounds</h2>
+  <div id="strips"></div>
+  <h2 class="sec">Faces</h2>
+  <canvas class="sheet" id="faces" width="1200" height="330"></canvas>
+</main>
+<script type="module">
+import { build, makeChar, STYLES, ROLES, GCOATS, VIEWS, VIEW_NAMES } from "./drawn.js";
+const q = (s) => document.querySelector(s);
+const qp = new URLSearchParams(location.search);
+const st = { style: +(qp.get("style") || 0), who: "g:tri", ang: -Math.PI / 2 + 0.5, spin: false, expr: null };
+const EXPR = ["neutral", "happy", "sparkle", "wink", "closed", "squint", "wide", "open", "smug"];
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const C = {};
+function get(k) { if (!C[k]) { const [t, key] = k.split(":"); C[k] = build(makeChar(t === "b" ? "bunny" : "guinea", key)); } return C[k]; }
+function chips(el, items, cur, on) { el.innerHTML = ""; for (const [l, v] of items) { const b = document.createElement("button"); b.className = "chip"; b.textContent = l; b.setAttribute("aria-pressed", v === cur); b.onclick = () => { [...el.children].forEach((c) => c.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true"); on(v); }; el.appendChild(b); } }
+chips(q("#styles"), STYLES.map((s, i) => [s.name, i]), st.style, (v) => { st.style = v; render(); });
+const WHO = [...Object.entries(GCOATS).map(([k, c]) => [c.name, "g:" + k]), ["Host bunny", "b:plain"]];
+chips(q("#who"), WHO, st.who, (v) => { st.who = v; drawBig(); });
+chips(q("#exprs"), EXPR.map((e) => [e, e]), null, (v) => { st.expr = v; drawBig(); });
+const big = q("#big"), bg = big.getContext("2d");
+function drawBig() { q("#wname").textContent = WHO.find((w) => w[1] === st.who)[0]; get(st.who).draw(bg, st.ang, 600, 480, STYLES[st.style], { expr: st.expr }); }
+let drag = null, lastTap = 0; const stage = q("#stage");
+stage.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, a: st.ang }; stage.setPointerCapture(e.pointerId); const n = Date.now(); if (n - lastTap < 320) st.spin = !st.spin; lastTap = n; });
+stage.addEventListener("pointermove", (e) => { if (!drag) return; st.spin = false; st.ang = drag.a + (e.clientX - drag.x) * 0.012; drawBig(); });
+stage.addEventListener("pointerup", () => (drag = null));
+let lt = 0; (function loop(t) { if (st.spin && t - lt > 70) { st.ang += 0.08; drawBig(); lt = t; } requestAnimationFrame(loop); })(0);
+
+const roles = q("#roles");
+roles.innerHTML = Object.entries(ROLES).map(([k, r]) => `<div class="role"><canvas data-role="${k}" width="240" height="250"></canvas><div><b>${r.job}</b><br>${r.name}</div></div>`).join("");
+q("#strips").innerHTML = WHO.map(([n, k]) => `<div class="strip" data-who="${k}">${VIEWS.map(() => `<canvas width="200" height="170"></canvas>`).join("")}</div>`).join("");
+
+let gen = 0;
+async function render() {
+  const my = ++gen, S = STYLES[st.style];
+  q("#how").textContent = S.how; q("#busy").textContent = "Drawing…"; await tick();
+  // herd
+  const hc = q("#herd"), hg = hc.getContext("2d"); hg.fillStyle = S.paper; hg.fillRect(0, 0, 1200, 300);
+  const herd = [["g:tri", "neutral", 0.25], ["g:aby", "squint", 0.1], ["g:dal", "neutral", 0], ["g:buff", "closed", -0.15], ["g:dutch", "happy", -0.3]];
+  const tmp = document.createElement("canvas"); tmp.width = 260; tmp.height = 300; const tg = tmp.getContext("2d");
+  for (const [i, [k, e, a]] of herd.entries()) { if (my !== gen) return; tg.clearRect(0, 0, 260, 300); get(k).draw(tg, -Math.PI / 2 + a, 260, 300, S, { expr: e, noBg: 1, marks: i === 2 }); hg.drawImage(tmp, 20 + i * 232, 0); await tick(); }
+  drawBig(); await tick();
+  for (const c of roles.querySelectorAll("canvas")) { if (my !== gen) return; get("b:" + c.dataset.role).draw(c.getContext("2d"), -Math.PI / 2 + 0.42, 240, 250, S); await tick(); }
+  // faces
+  const fc = q("#faces"), fg = fc.getContext("2d"); fg.fillStyle = S.paper; fg.fillRect(0, 0, 1200, 330);
+  const t2 = document.createElement("canvas"); t2.width = 133; t2.height = 165; const t2g = t2.getContext("2d");
+  for (const [r, k] of ["g:dutch", "b:plain"].entries()) for (const [i, e] of EXPR.entries()) { if (my !== gen) return; t2g.clearRect(0, 0, 133, 165); get(k).draw(t2g, -Math.PI / 2 + 0.2, 133, 165, S, { expr: e, noBg: 1 }); fg.drawImage(t2, i * 133, r * 165); }
+  await tick();
+  for (const row of document.querySelectorAll(".strip")) { const cv = row.querySelectorAll("canvas"); for (let i = 0; i < 8; i++) { if (my !== gen) return; get(row.dataset.who).draw(cv[i].getContext("2d"), VIEWS[i], 200, 170, S); } await tick(); }
+  q("#busy").textContent = ""; window.__lab = { get, STYLES, VIEWS }; window.__done = true;
+}
+render();
+</script>
+</body>
+</html>
