@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wheek World: painted style lab</title>
+<style>
+@font-face { font-family: "Bagel Fat One"; src: url("../fonts/BagelFatOne.woff2") format("woff2"); }
+@font-face { font-family: "Nunito"; src: url("../fonts/Nunito.woff2") format("woff2"); font-weight: 200 1000; }
+:root { --ink: #2b1640; --soft: #6b5a85; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Nunito, system-ui, sans-serif; color: var(--ink); background: #f6f0ff; }
+header { padding: 28px 20px 8px; text-align: center; }
+h1, h2, .plate b { font-family: "Bagel Fat One", sans-serif; font-weight: 400; letter-spacing: .3px; }
+h1 { margin: 0; font-size: 34px; }
+h2 { margin: 36px 0 6px; font-size: 24px; }
+p.lead { max-width: 720px; margin: 8px auto 0; color: var(--soft); font-size: 16px; line-height: 1.45; }
+main { max-width: 1100px; margin: 0 auto; padding: 0 16px 60px; }
+.note { color: var(--soft); margin: 0 0 14px; font-size: 15px; line-height: 1.45; max-width: 760px; }
+.row { display: flex; flex-wrap: wrap; gap: 14px; }
+.tile { background: #fff; border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 4px 0 var(--ink); padding: 10px 10px 8px; display: flex; flex-direction: column; align-items: center; }
+.tile small { font-weight: 800; font-size: 13px; color: var(--soft); text-align: center; }
+.pair { display: flex; align-items: center; gap: 4px; }
+.pair .old { opacity: .95; }
+.tag { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .6px; padding: 1px 8px; border-radius: 99px; background: #eee6ff; color: var(--soft); }
+.tag.new { background: #ffe3f1; color: #c2185b; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; align-items: end; justify-items: center; }
+/* pet card, Neopets-style profile frame */
+.card { width: 320px; border: 4px solid var(--ink); border-radius: 22px; overflow: hidden; background: #fff; box-shadow: 0 6px 0 var(--ink); }
+.card .scene { position: relative; height: 220px; }
+.card .scene > svg:first-child { position: absolute; inset: 0; }
+.card .scene .pet { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); }
+.plate { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: linear-gradient(#fff, #f3ecff); border-top: 4px solid var(--ink); }
+.plate b { font-size: 22px; }
+.plate span { color: var(--soft); font-weight: 800; font-size: 13px; }
+.tier { margin-left: auto; font-weight: 900; font-size: 12px; padding: 3px 10px; border: 2.5px solid var(--ink); border-radius: 99px; background: #ffd45e; }
+.bars { display: grid; grid-template-columns: 54px 1fr; gap: 4px 8px; padding: 0 14px 12px; font-size: 12px; font-weight: 900; color: var(--soft); background: #f3ecff; }
+.bars i { display: block; height: 12px; border: 2.5px solid var(--ink); border-radius: 99px; background: linear-gradient(#fff 0 35%, transparent 35%), var(--c); width: var(--v); }
+.npc { display: flex; align-items: center; gap: 12px; background: #fff; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 4px 0 var(--ink); padding: 10px 18px 10px 10px; max-width: 520px; }
+.npc .face { width: 110px; height: 110px; border-radius: 50%; overflow: hidden; border: 4px solid var(--ink); background: radial-gradient(circle at 40% 30%, #fff6c8, #ffc4e2 70%); flex: none; }
+.npc p { margin: 4px 0 0; line-height: 1.4; }
+ol.recipe { line-height: 1.55; max-width: 780px; padding-left: 22px; }
+ol.recipe b { font-weight: 900; }
+.layers { display: flex; flex-wrap: wrap; gap: 10px; }
+.layers .tile svg { width: 150px; height: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Wheek World: painted style</h1>
+  <p class="lead">Same game, same genes, same silly guineas, with a fuller, hand-painted look: three-quarter poses, one light from the top-left, soft shading, coloured line art, glossy eyes, real fur edges and painted backdrops.</p>
+</header>
+<main>
+  <h2>Before and after</h2>
+  <p class="note">Each pair uses the exact same genes. Left is the current game art, right is the new renderer.</p>
+  <div class="row" id="vs"></div>
+
+  <h2>Hair types</h2>
+  <p class="note">The fur edge is drawn from the hair gene, so a Teddy, an Abyssinian, a Lionhead and a Peruvian all read differently at a glance.</p>
+  <div class="row" id="hair"></div>
+
+  <h2>Moods and life stages</h2>
+  <div class="row" id="moods"></div>
+
+  <h2>Rare and mutant coats</h2>
+  <div class="row" id="mut"></div>
+
+  <h2>Pet profile card</h2>
+  <p class="note">Pets look their best standing in a painted scene. Profile cards, the Guineas page and the home room would all get a backdrop like this.</p>
+  <div class="row" id="cards"></div>
+
+  <h2>Characters and items</h2>
+  <div class="row" style="align-items:center">
+    <div class="npc"><div class="face" id="badger"></div><div><b style="font-family:'Bagel Fat One';font-size:20px">Bingo the Badger</b> <span class="tag">Lucky Hollow</span><p>Psst! You found the secret tree! Welcome to Lucky Hollow. Don't tell the skunk.</p></div></div>
+  </div>
+  <div class="row" id="items" style="margin-top:14px"></div>
+
+  <h2>How a sprite is built</h2>
+  <p class="note">Every sprite (pets, characters, items) uses the same seven layers, so new art matches automatically. The pet below is shown one layer at a time.</p>
+  <div class="layers" id="layers"></div>
+  <ol class="recipe">
+    <li><b>Silhouette.</b> One closed shape per body part. Hair genes change the edge (smooth, tufts, rosettes, mane, long skirt).</li>
+    <li><b>Flat colour.</b> Base fur, then the pattern (patches, Dutch, Himalayan, roan, brindle) clipped inside the shape.</li>
+    <li><b>Form light.</b> One light from the top-left: warm highlight fading into a cool purple shadow, laid over every colour, so patches get shaded too.</li>
+    <li><b>Cel shadow.</b> A hard-edged shadow band on the underside. This is what gives the painted-cartoon look rather than a flat sticker.</li>
+    <li><b>Rim light.</b> A thin sky-blue edge on the far side, so pets pop off any background.</li>
+    <li><b>Fur strokes.</b> Short strokes that follow the fur, in the shadow colour.</li>
+    <li><b>Coloured line art.</b> The outline is a deep version of the fur colour (never flat black), drawn heavier on the bottom-right.</li>
+  </ol>
+</main>
+<script src="sprites2.js"></script>
+<script>
+/* Load the game's own renderer for the "before" column (it only needs a few helpers). */
+</script>
+<script src="../js/core.js"></script>
+<script src="../js/art-legacy.js"></script>
+<script src="../js/outfits2.js"></script>
+<script src="../js/guinea.js"></script>
+<script>
+const q = s => document.querySelector(s);
+const tile = (inner, label) => `<div class="tile">${inner}<small>${label}</small></div>`;
+const old = (genes, mood) => { try { return guineaSVG({ id: "x" + JSON.stringify(genes), genes }, { size: 150, mood: mood || "" }); } catch (e) { return `<div style="width:150px;height:140px;display:grid;place-items:center;color:#999">(old art unavailable)</div>`; } };
+const G1 = { c: "ginger", c2: "white", p: "patches", h: "smooth", e: "dark" };
+const G2 = { c: "black", c2: "white", p: "dutch", h: "smooth", e: "dark" };
+const G3 = { c: "lilac", c2: "choc", p: "himi", h: "teddy", e: "ruby" };
+const G4 = { c: "cream", c2: "ginger", p: "patches", h: "aby", e: "blue" };
+
+q("#vs").innerHTML = [[G1, "Ginger and white, Smooth"], [G2, "Black Dutch"], [G3, "Lilac Himalayan Teddy"], [G4, "Cream Abyssinian, blue eyes"]]
+  .map(([g, n], i) => tile(`<div class="vs"><span class="tag">now</span><span class="tag new">new</span><div class="old">${old(g)}</div><div>${S2.guinea(g, { size: 210, seed: 11 + i })}</div></div>`, n)).join("");
+
+q("#hair").innerHTML = [["smooth", "Smooth"], ["teddy", "Teddy"], ["aby", "Abyssinian"], ["lion", "Lionhead"], ["peru", "Peruvian"], ["skinny", "Skinny"]]
+  .map(([h, n], i) => tile(S2.guinea({ c: ["buff", "choc", "golden", "slate", "cream", "white"][i], c2: "white", p: i % 2 ? "solid" : "patches", h, e: "dark" }, { size: 220, seed: 30 + i }), n)).join("");
+
+q("#moods").innerHTML = [["", "Content"], ["happy", "Happy"], ["love", "In love"], ["sleepy", "Sleepy"], ["eat", "Eating"]]
+  .map(([m, n], i) => tile(S2.guinea(G1, { size: 210, mood: m, seed: 11, sex: i === 2 ? "sow" : "boar" }), n)).join("")
+  + tile(S2.guinea(G1, { size: 210, stage: "baby", seed: 11 }), "Baby") + tile(S2.guinea({ ...G4, h: "smooth" }, { size: 210, stage: "baby", mood: "happy", seed: 5 }), "Baby, happy");
+
+q("#mut").innerHTML = [["golden", "Golden"], ["galaxy", "Galaxy"], ["slime", "Slime"], ["ghost", "Ghost"]]
+  .map(([m, n], i) => tile(S2.guinea({ c: "ginger", c2: "white", p: "solid", h: ["smooth", "teddy", "smooth", "lion"][i], e: "dark", m }, { size: 220, seed: 50 + i }), n)).join("");
+
+const card = (g, name, coat, tier, tc, mood, seed) => `<div class="card"><div class="scene">${S2.meadow(320, 220, seed)}<div class="pet">${S2.guinea(g, { size: 250, mood, seed })}</div></div>
+  <div class="plate"><div><b>${name}</b><br><span>${coat}</span></div><span class="tier" style="background:${tc}">${tier}</span></div>
+  <div class="bars"><span>Food</span><i style="--v:82%;--c:#7be04a"></i><span>Fun</span><i style="--v:64%;--c:#ffd84d"></i><span>Clean</span><i style="--v:90%;--c:#5fd3ff"></i></div></div>`;
+q("#cards").innerHTML = card(G1, "Biscuit", "Ginger Patchy Smooth · Boy", "Common", "#e3e0ea", "happy", 11) + card(G4, "Princess Poot", "Cream Patchy Abyssinian · Girl", "Rare", "#9cc6ff", "love", 14) + card({ ...G1, h: "teddy", m: "golden" }, "Sir Squeaks", "Golden Teddy · Boy", "Legendary", "#ffc35a", "", 52);
+
+q("#badger").innerHTML = S2.badger(110);
+q("#items").innerHTML = tile(S2.itemLettuce(130), "Lettuce") + tile(S2.itemPudding(130), "Golden Pudding") + tile(S2.itemCoin(130), "Coin");
+
+/* layer-by-layer breakdown: hide groups of the finished sprite step by step */
+(() => {
+  const steps = ["1. Silhouette", "2. Flat colour + pattern", "3. Form light", "4. Cel shadow", "5. Rim light", "6. Fur strokes", "7. Line art (done)"];
+  q("#layers").innerHTML = steps.map((s, i) => tile(`<div data-step="${i}">${S2.guinea(G1, { size: 170, seed: 11 })}</div>`, s)).join("");
+  document.querySelectorAll("[data-step]").forEach(box => {
+    const k = +box.dataset.step, svg = box.querySelector("svg");
+    const kill = sel => svg.querySelectorAll(sel).forEach(n => n.remove());
+    if (k < 6) { svg.querySelectorAll('path[stroke-width][fill="none"]').forEach(p => { if (+p.getAttribute("stroke-width") >= 2.4 && !p.closest("[clip-path]")) p.setAttribute("stroke", "transparent"); }); kill('path[transform^="translate(1.6"]'); }
+    if (k < 5) kill('g[clip-path] g[opacity=".32"]');
+    if (k < 4) kill('path[mask*="rim"]');
+    if (k < 3) kill('g[clip-path] > path[opacity]');
+    if (k < 2) { kill('g[clip-path] > path[fill^="url"]'); kill('path[mask*="hi"]'); kill('ellipse[filter]'); }
+    if (k < 1) { kill("g[clip-path] > *"); svg.querySelectorAll("path, ellipse, circle").forEach(p => { if (p.getAttribute("fill") && p.getAttribute("fill") !== "none") p.setAttribute("fill", "#d9cff0"); }); }
+  });
+})();
+</script>
+</body>
+</html>
