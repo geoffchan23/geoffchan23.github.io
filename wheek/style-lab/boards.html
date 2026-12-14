@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wheek World: Pastel sketch boards</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #efe9e4; font-family: Nunito, system-ui, sans-serif; color: #5a4640; }
+  main { max-width: 1240px; margin: 0 auto; padding: 18px 14px 40px; }
+  h1 { font-family: Fredoka, sans-serif; font-size: 30px; margin: 6px 0; text-align: center; }
+  p.lede { text-align: center; max-width: 760px; margin: 0 auto 16px; line-height: 1.45; }
+  canvas { width: 100%; height: auto; display: block; border-radius: 16px; margin: 0 0 16px; box-shadow: 0 3px 0 #d8cbc4; }
+  .busy { text-align: center; font-weight: 700; color: #9a8178; min-height: 22px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Style 2: Pastel sketch boards</h1>
+  <p class="lede">Matched to references 4 and 5 by measurement (line and fill colours sampled, line weight, eye size and placement, cheek and leg lines, pink toes). New characters and poses, not traced. Still 3D underneath, so every character turns all the way round.</p>
+  <div class="busy" id="busy">Drawing boards…</div>
+  <canvas id="cast" width="1200" height="800"></canvas>
+  <canvas id="scene" width="1200" height="700"></canvas>
+  <canvas id="turn" width="1200" height="560"></canvas>
+  <canvas id="faces" width="1200" height="480"></canvas>
+  <canvas id="host" width="1200" height="680"></canvas>
+  <canvas id="items" width="1200" height="300"></canvas>
+</main>
+<script type="module">
+import { BOARDS } from "./boards.js";
+await document.fonts.ready;
+for (const id of ["cast", "scene", "turn", "faces", "host", "items"]) {
+  const c = document.getElementById(id); BOARDS[id](c.getContext("2d"), c.width, c.height);
+  await new Promise((r) => setTimeout(r, 0));
+}
+document.getElementById("busy").textContent = ""; window.__done = true;
+</script>
+</body>
+</html>

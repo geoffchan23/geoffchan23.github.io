@@ -143,16 +143,17 @@ export const STYLES = [
 ];
 
 const fillMat = (C) => new THREE.ShaderMaterial({
-  uniforms: { base: { value: new THREE.Vector3(...hex(C.base)) }, c1: { value: new THREE.Vector3(...hex(C.cols[0])) }, c2: { value: new THREE.Vector3(...hex(C.cols[1])) }, c3: { value: new THREE.Vector3(...hex(C.cols[2])) }, shade: { value: 0 }, grain: { value: 0 }, L: { value: new THREE.Vector3() } },
+  uniforms: { base: { value: new THREE.Vector3(...hex(C.base)) }, c1: { value: new THREE.Vector3(...hex(C.cols[0])) }, c2: { value: new THREE.Vector3(...hex(C.cols[1])) }, c3: { value: new THREE.Vector3(...hex(C.cols[2])) }, shade: { value: 0 }, grain: { value: 0 }, bot: { value: 0 }, L: { value: new THREE.Vector3() } },
   vertexShader: `attribute vec4 f; varying vec4 vF; varying vec3 vP; varying vec3 vN; varying vec3 vV;
     void main(){ vF=f; vP=position; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`,
-  fragmentShader: `uniform vec3 base,c1,c2,c3,L; uniform float shade,grain; varying vec4 vF; varying vec3 vP; varying vec3 vN; varying vec3 vV; ${GL_NOISE}
+  fragmentShader: `uniform vec3 base,c1,c2,c3,L; uniform float shade,grain,bot; varying vec4 vF; varying vec3 vP; varying vec3 vN; varying vec3 vV; ${GL_NOISE}
     void main(){ float nz=(vn3(vP*7.)-.5)+(vn3(vP*19.)-.5)*.55;
       vec3 c=base;
       c=mix(c,c1,smoothstep(-.012,.012,vF.x+nz*.07));
       c=mix(c,c2,smoothstep(-.012,.012,vF.y+nz*.05));
       c=mix(c,c3,smoothstep(-.012,.012,vF.z+nz*.05));
       vec3 n=normalize(vN);
+      if(bot>.5){ c=mix(c,vec3(.965,.8,.77),smoothstep(.15,.0,vP.y+nz*.03)*.85); }
       if(shade>.5){ float face=max(dot(n,vV),0.); float w=dot(n,L)*.5+.5;
         c=mix(c*vec3(.9,.86,.86),c,smoothstep(.15,.75,face)*.6+smoothstep(.25,.7,w)*.4); c=mix(c,vec3(1.),.06); }
       if(grain>.5){ float g=vn2(gl_FragCoord.xy*.9)*.6+vn2(gl_FragCoord.xy*.23)*.4; c*=.9+.13*g; c=mix(c,vec3(1.),step(.78,vn2(gl_FragCoord.xy*1.7))*.35); }
@@ -227,11 +228,11 @@ function chaikin(pts, it = 2) {
 }
 
 // ---------------- 2D drawing ----------------
-function strokePath(g, pts, st, sc, seed, opts = {}) {
+export function strokePath(g, pts, st, sc, seed, opts = {}) {
   const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
   const tot = L[L.length - 1]; if (tot < 3 * sc) return;
   const lw = st.lw * sc * (opts.w || 1);
-  const passes = st.pencil ? [[0.85, 0.8, 0.35], [0.55, 0.55, -0.4]] : [[1, 1, 0]];
+  const passes = st.pencil === 2 ? [[0.8, 0.8, 0.25], [0.5, 0.55, -0.35], [0.35, 0.45, 0.55]] : st.pencil ? [[0.85, 0.8, 0.35], [0.55, 0.55, -0.4]] : [[1, 1, 0]];
   for (const [wm, al, jit] of passes) {
     g.globalAlpha = al * (opts.alpha || 1); g.strokeStyle = opts.color || st.line; g.lineCap = "round"; g.lineJoin = "round";
     let prev = null;
@@ -247,6 +248,7 @@ function strokePath(g, pts, st, sc, seed, opts = {}) {
       if (prev) {
         const taper = Math.min(1, Math.sqrt(Math.min(s, tot - s) / (7 * sc) + 0.15));
         g.lineWidth = lw * wm * taper * (0.85 + 0.3 * n1(s / (sc * 30) + seed * 2.3));
+        if (st.pencil === 2) g.globalAlpha = al * (opts.alpha || 1) * (0.55 + 0.45 * n1(s / (sc * 3.5) + seed * 7 + wm * 13));
         g.beginPath(); g.moveTo(prev.x, prev.y); g.lineTo(q.x, q.y); g.stroke();
       }
       prev = q;
@@ -254,14 +256,14 @@ function strokePath(g, pts, st, sc, seed, opts = {}) {
   }
   g.globalAlpha = 1;
 }
-function line2(g, st, sc, pts, w = 1, color, alpha = 1) { // simple hand line for faces/props
+export function line2(g, st, sc, pts, w = 1, color, alpha = 1) { // simple hand line for faces/props
   g.strokeStyle = color || st.line; g.lineCap = "round"; g.lineJoin = "round"; g.globalAlpha = alpha;
   g.lineWidth = st.lw * sc * w; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
   for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
   g.stroke(); g.globalAlpha = 1;
 }
-function arc(cx, cy, rx, ry, a0, a1, n = 10) { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * (i / n); o.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); } return o; }
-function ell(g, cx, cy, rx, ry, fill, rot = 0) { g.fillStyle = fill; g.beginPath(); g.ellipse(cx, cy, Math.max(rx, 0.3), Math.max(ry, 0.3), rot, 0, Math.PI * 2); g.fill(); }
+export function arc(cx, cy, rx, ry, a0, a1, n = 10) { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * (i / n); o.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); } return o; }
+export function ell(g, cx, cy, rx, ry, fill, rot = 0) { g.fillStyle = fill; g.beginPath(); g.ellipse(cx, cy, Math.max(rx, 0.3), Math.max(ry, 0.3), rot, 0, Math.PI * 2); g.fill(); }
 
 function drawEye(g, st, sc, x, y, rx, ry, expr, side) {
   const w = 0.9;
@@ -273,7 +275,8 @@ function drawEye(g, st, sc, x, y, rx, ry, expr, side) {
   if (expr === "sparkle") { g.fillStyle = st.eye; g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4 - Math.PI / 2, r = i % 2 ? rx * 0.55 : rx * 1.7; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * (ry / rx) * 0.85); } g.fill(); return; }
   if (expr === "wide") { ell(g, x, y, rx * 1.9, ry * 1.6, "#ffffff"); g.strokeStyle = st.line; g.lineWidth = st.lw * sc * 0.6; g.beginPath(); g.ellipse(x, y, rx * 1.9, ry * 1.6, 0, 0, Math.PI * 2); g.stroke(); ell(g, x, y + ry * 0.2, rx * 0.8, ry * 0.75, st.eye); return; }
   ell(g, x, y, rx, ry, st.eye);
-  if (st.hi) { ell(g, x - rx * 0.3, y - ry * 0.38, rx * 0.38, rx * 0.38, "#ffffff"); }
+  if (st.hi === 2) { ell(g, x - rx * 0.28, y - ry * 0.25, rx * 0.22, ry * 0.42, "#fff8f2", -0.25); }
+  else if (st.hi) { ell(g, x - rx * 0.3, y - ry * 0.38, rx * 0.38, rx * 0.38, "#ffffff"); }
 }
 
 // ---------------- renderer ----------------
@@ -296,7 +299,7 @@ export function build(C) {
     const ss = 2, W = w * ss, H = h * ss, sc = Math.min(w, h) / 200; // sc: stroke scale
     cam.aspect = w / h; const dist = Math.max((hgt * 0.66) / tf, (wid * 0.52) / (tf * cam.aspect)) + 0.4; cam.position.set(0, cy + dist * 0.14, dist); cam.lookAt(0, cy, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     pivot.rotation.y = ang; scene.updateMatrixWorld();
-    fm.uniforms.shade.value = st.shade; fm.uniforms.grain.value = st.grain; fm.uniforms.L.value.copy(LW).transformDirection(cam.matrixWorldInverse);
+    fm.uniforms.shade.value = st.shade; fm.uniforms.grain.value = st.grain; fm.uniforms.bot.value = st.bot || 0; fm.uniforms.L.value.copy(LW).transformDirection(cam.matrixWorldInverse);
     // 1. fill
     R.setSize(W, H, false); R.setRenderTarget(null); R.setClearColor(0, 0); R.clear(); R.render(scene, cam);
     fill.width = w; fill.height = h; fg.clearRect(0, 0, w, h); fg.drawImage(R.domElement, 0, 0, w, h);
@@ -329,7 +332,7 @@ export function build(C) {
         // fur tufts on the outer edge of the body
         let off = null;
         if (pt.body && C.tuft > 0 && !st.furStroke) {
-          const spike = C.spiky; const per = 9 * sc;
+          const spike = C.spiky; const per = (st.bumps ? 6 : 9) * sc;
           off = (s, p) => {
             if (!p.ext) return 0;
             const z = n1(s / (sc * 26) + seed * 4.1); const top = p.oy < -0.5;
@@ -337,7 +340,7 @@ export function build(C) {
             if (z < thr) return 0;
             const k = clamp((z - thr) / (1 - thr) * 3, 0, 1);
             const t = (s % per) / per; const tri = 1 - Math.abs(t * 2 - 1);
-            return tri * tri * (spike && top ? 7 : 3.6) * sc * k;
+            return (st.bumps ? Math.sqrt(tri) * 1.6 : tri * tri * (spike && top ? 7 : 3.6)) * sc * k;
           };
           // fill the tuft spikes with the local fur colour
           let L0 = 0; g.lineWidth = 1;
@@ -376,18 +379,25 @@ export function build(C) {
     const us = (() => { const a = proj([0, C.top.p[1], 0]), b = proj([0, C.top.p[1] + 0.1, 0]); return Math.abs(a[1] - b[1]); })(); // px per 0.1 units
     const eR = C.eyeSize * 10 * us;
     const blushOn = st.blush || C.bigBlush;
-    for (const [i, b] of C.blush.entries()) { const v = vis(b, 0.2); if (!v.ok || idAt(v.x, v.y) !== 1 || !blushOn) continue; const k = C.bigBlush ? 1.5 : 1; g.globalAlpha = (st.blush || 0.5) * clamp(v.f * 1.5, 0, 1); ell(g, v.x, v.y, eR * 2.2 * k * (0.4 + 0.6 * v.f), eR * 1.3 * k, "#f39aa4"); g.globalAlpha = 1; if (!st.blush) line2(g, st, sc, [[v.x - eR, v.y + eR * 0.4], [v.x - eR * 0.4, v.y - eR * 0.4]], 0.4, "#e0707e"); }
+    for (const [i, b] of C.blush.entries()) { const v = vis(b, 0.2); if (!v.ok || idAt(v.x, v.y) !== (C.faceId || 1) || !blushOn) continue; const k = C.bigBlush ? 1.5 : 1; g.globalAlpha = (st.blush || 0.5) * clamp(v.f * 1.5, 0, 1); ell(g, v.x, v.y, eR * 2.2 * k * (0.4 + 0.6 * v.f), eR * 1.3 * k, "#f39aa4"); g.globalAlpha = 1; if (!st.blush) line2(g, st, sc, [[v.x - eR, v.y + eR * 0.4], [v.x - eR * 0.4, v.y - eR * 0.4]], 0.4, "#e0707e"); }
     for (const [i, e] of C.eyes.entries()) {
-      const v = vis(e); if (!v.ok || idAt(v.x, v.y) !== 1) continue;
+      const v = vis(e); if (!v.ok || idAt(v.x, v.y) !== (C.faceId || 1)) continue;
       const fo = clamp(v.f, 0, 1);
       drawEye(g, st, sc, v.x, v.y, eR * (0.35 + 0.65 * fo), eR * C.eyeTall, expr, i === 0 ? 1 : -1);
     }
     const nv = vis(C.nose, 0.05);
-    if (nv.ok && idAt(nv.x, nv.y) === 1) {
+    if (nv.ok && idAt(nv.x, nv.y) === (C.faceId || 1)) {
       const fo = clamp(nv.f, 0, 1), a = eR * 1.1, sx = 0.35 + 0.65 * fo, x = nv.x, y = nv.y;
       const Y = [[x - a * sx, y - a * 0.55], [x, y + a * 0.1], [x + a * sx, y - a * 0.55]];
-      if (st.mouth === "y" || C.kind === "guinea") { line2(g, st, sc, Y, 0.8); line2(g, st, sc, [[x, y + a * 0.1], [x, y + a * 0.75]], 0.8); }
-      if (st.mouth === "w" || C.kind === "bunny") {
+      if (st.mouth === "jin") {
+        const b = a * 0.75;
+        line2(g, st, sc, [[x - b * 0.45 * sx, y - b * 0.3], [x, y + b * 0.05], [x + b * 0.45 * sx, y - b * 0.3]], 0.6);
+        line2(g, st, sc, [[x, y + b * 0.05], [x, y + b * 0.6]], 0.6);
+        if (expr === "open" || expr === "tongue") { g.fillStyle = "#f2a0a4"; g.beginPath(); g.ellipse(x, y + b * 0.95, b * 0.3 * sx, b * 0.38, 0, 0, Math.PI * 2); g.fill(); line2(g, st, sc, arc(x, y + b * 0.62, b * 0.34 * sx, b * 0.7, 0.15, Math.PI - 0.15, 8), 0.55); }
+        line2(g, st, sc, arc(x - b * 0.42 * sx, y + b * 0.55, b * 0.42 * sx, b * 0.42, -0.2, Math.PI * 0.75, 8).reverse(), 0.55);
+        line2(g, st, sc, arc(x + b * 0.42 * sx, y + b * 0.55, b * 0.42 * sx, b * 0.42, Math.PI * 0.25, Math.PI * 1.2, 8), 0.55);
+      } else if (st.mouth === "y" || C.kind === "guinea") { line2(g, st, sc, Y, 0.8); line2(g, st, sc, [[x, y + a * 0.1], [x, y + a * 0.75]], 0.8); }
+      if (st.mouth !== "jin" && (st.mouth === "w" || C.kind === "bunny")) {
         const my = y + a * (C.kind === "guinea" ? 0.95 : 0.3);
         if (expr === "open") { g.fillStyle = "#8a3f3f"; g.beginPath(); g.ellipse(x, my + a * 0.4, a * 0.55 * sx, a * 0.55, 0, 0, Math.PI); g.fill(); ell(g, x, my + a * 0.72, a * 0.3 * sx, a * 0.18, "#f29aa0"); }
         else if (expr === "smug") line2(g, st, sc, arc(x + a * 0.2, my, a * 0.6 * sx, a * 0.35, 0.1, Math.PI * 0.8), 0.75);
@@ -399,18 +409,20 @@ export function build(C) {
       const a = eR * 0.55; for (let k = -1; k <= 1; k++) line2(g, st, sc, arc(v.x + k * a * 1.6, v.y - a * 1.1, a * 0.75, a * 0.8, Math.PI * 0.05, Math.PI * 0.95, 6), 0.6);
     }
     if (opt.marks) { const t = proj(C.top.p); for (const k of [-1, 0, 1]) line2(g, st, sc, [[t[0] + k * us * 1.3, t[1] - us * 1.2 + Math.abs(k) * us * 0.4], [t[0] + k * us * 1.9, t[1] - us * 2.1 + Math.abs(k) * us * 0.4]], 1.1); }
-    if (C.role && C.role.prop) drawProp(g, st, sc, C, proj, vis, us, eR, idAt);
+    const prop = opt.prop || (C.role && C.role.prop); if (prop) drawProp(g, st, sc, C, proj, vis, us, eR, idAt, prop);
   }
   return { draw };
 }
 
 // ---------------- costume props (2D, pinned to anchors) ----------------
-function drawProp(g, st, sc, C, proj, vis, us, eR, idAt) {
+function drawProp(g, st, sc, C, proj, vis, us, eR, idAt, prop) {
   const top = proj(C.top.p), head = proj([0.05, 1.0, 0]);
   const fillLine = (pts, fill, close = true) => { g.fillStyle = fill; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); if (close) g.closePath(); g.fill(); line2(g, st, sc, close ? pts.concat([pts[0]]) : pts, 0.85); };
   const x = top[0], y = top[1], u = us;
   const eyes = C.eyes.map((e) => vis(e));
-  switch (C.role.prop) {
+  switch (prop) {
+    case "bow": { const b = proj(C.bow || C.top.p); for (const k of [-1, 1]) fillLine([[b[0], b[1]], [b[0] + k * u * 1.6, b[1] - u * 0.9], [b[0] + k * u * 1.6, b[1] + u * 0.9]], "#f4a7b9"); ell(g, b[0], b[1], u * 0.45, u * 0.45, "#f4a7b9"); break; }
+    case "net": { const s = proj([0.5, 0.45, 0.35]); line2(g, st, sc, [[s[0], s[1] + u * 2], [s[0] + u * 2.5, s[1] - u * 5]], 1.1, "#c58a4a"); g.fillStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.ellipse(s[0] + u * 3.1, s[1] - u * 6.6, u * 1.5, u * 1.9, 0.35, 0, Math.PI * 2); g.fill(); g.strokeStyle = "#c58a4a"; g.lineWidth = st.lw * sc; g.stroke(); break; }
     case "beret": fillLine(arc(x - u * 0.6, y + u * 0.6, u * 3.6, u * 1.6, Math.PI, Math.PI * 2, 16), "#e46a6a"); ell(g, x + u * 0.3, y - u * 1.1, u * 0.4, u * 0.4, "#e46a6a"); break;
     case "tophat": fillLine([[x - u * 3.2, y + u * 0.5], [x + u * 3.2, y + u * 0.5], [x + u * 3.2, y - u * 0.1], [x + u * 2, y - u * 0.1], [x + u * 2, y - u * 4], [x - u * 2, y - u * 4], [x - u * 2, y - u * 0.1], [x - u * 3.2, y - u * 0.1]], "#3d3550"); fillLine([[x - u * 2, y - u * 0.9], [x + u * 2, y - u * 0.9], [x + u * 2, y - u * 1.7], [x - u * 2, y - u * 1.7]], "#e8575f"); break;
     case "cap": fillLine(arc(x, y + u * 0.8, u * 3, u * 2.2, Math.PI, Math.PI * 2, 16), "#6f9be0"); fillLine([[x + u * 0.5, y + u * 0.7], [x + u * 4.2, y + u * 1.1], [x + u * 4, y + u * 0.3], [x + u * 0.8, y + u * 0.1]], "#557ec2"); break;
@@ -426,7 +438,56 @@ function drawProp(g, st, sc, C, proj, vis, us, eR, idAt) {
   }
 }
 
-export function makeChar(kind, key) { return kind === "bunny" ? bunny(key) : guinea(key); }
+// ---- second style: standing guinea with a separate head (gives the cheek line) and legs ----
+const G2 = (() => {
+  const P = {
+    main: { c: [-0.18, 0.5, 0], r: [0.68, 0.42, 0.52] },
+    rump: { c: [-0.55, 0.47, 0], r: [0.42, 0.4, 0.5] },
+    head: { c: [0.38, 0.7, 0], r: [0.47, 0.46, 0.5] },
+    muz: { c: [0.73, 0.64, 0], r: [0.16, 0.15, 0.22] },
+    ear: { c: [0.14, 1.08, 0.4], r: [0.15, 0.045, 0.13], m: 1, R: rotInv(1.0, 0, 0.45) },
+    fl: { c: [0.4, 0.16, 0.2], r: [0.1, 0.16, 0.09], m: 1 },
+    ff: { c: [0.46, 0.04, 0.2], r: [0.13, 0.05, 0.095], m: 1 },
+    bl: { c: [-0.58, 0.13, 0.32], r: [0.17, 0.12, 0.12], m: 1 },
+  };
+  const body = (p) => smax(smin(prim(p, P.main), prim(p, P.rump), 0.22), 0.1 - p[1], 0.12);
+  const head = (p) => smin(prim(p, P.head), prim(p, P.muz), 0.1);
+  const legs = (p) => Math.min(smin(prim(p, P.fl), prim(p, P.ff), 0.05), prim(p, P.bl));
+  const ear = (p) => prim(p, P.ear);
+  return { P, body, head, legs, ear };
+})();
+export const G2COATS = {
+  peach: { name: "Peach and white", base: "#fffdfb", cols: ["#f3c39e", "#e9c3b4", "#000000"], f: (p, part) => [Math.max(0.3 - dist3(p, [0.42, 0.86, 0.38]), -0.05 - p[0] - 0.25 * (p[1] - 0.5) + 0.06 * Math.sin(p[2] * 6), part === 1 ? 1 : -1), part === 1 ? 0.3 - dist3(p, [0.14, 1.08, Math.sign(p[2]) * 0.4]) : -1, -1] },
+  tri: { name: "Tri-colour", base: "#fffdfb", cols: ["#b9aaa4", "#f3c39e", "#000000"], f: (p, part) => [Math.max(0.27 - dist3(p, [0.42, 0.86, -0.38]), 0.24 - dist3(p, [-0.6, 0.6, -0.4])), Math.max(0.27 - dist3(p, [0.42, 0.86, 0.38]), 0.22 - dist3(p, [-0.3, 0.8, 0.3]), part === 1 && p[2] > 0 ? 1 : -1), -1] },
+  cream: { name: "Butter", base: "#f8e3b4", cols: ["#fffdfb", "#e9c3b4", "#000000"], f: (p, part) => [0.2 - Math.hypot((p[0] - 0.78) * 0.9, p[1] - 0.6, p[2] * 1.3), -1, -1] },
+  grey: { name: "Silver and white", base: "#fffdfb", cols: ["#cfc3bd", "#e9c3b4", "#000000"], f: (p, part) => [Math.max(0.28 - dist3(p, [0.4, 0.85, 0.4]), -0.25 - p[0], part === 1 ? 1 : -1), -1, -1] },
+  heart: { name: "Heart patch", base: "#fffdfb", cols: ["#f3c39e", "#e9c3b4", "#000000"], f: (p, part) => [Math.max(0.24 - dist3(p, [0.4, 0.88, 0.42]), 0.22 - dist3(p, [0.4, 0.88, -0.42]), (() => { const q = [p[0] + 0.45, p[1] - 0.62, p[2] - 0.5]; const x = q[0] / 0.18, y = q[1] / 0.18 + 0.4 * Math.abs(x) ** 0.8; return p[2] > 0.3 ? 0.06 * (1 - Math.hypot(x, y)) : -1; })(), part === 1 ? 1 : -1), -1, -1] },
+};
+function guinea2(coatKey) {
+  const { P, body, head, legs, ear } = G2, coat = G2COATS[coatKey];
+  const hc = P.head.c;
+  const e = anchor(head, hc, [0.62, 0.36, 0.7]), bl = anchor(head, hc, [0.55, -0.1, 0.83]);
+  return {
+    kind: "guinea", coat, base: coat.base, cols: coat.cols,
+    parts: [
+      { id: 1, sdf: body, bmin: [-1.05, 0.05, -0.65], bmax: [0.55, 0.95, 0.65], h: 0.02, body: 1 },
+      { id: 4, sdf: head, bmin: [-0.12, 0.2, -0.56], bmax: [0.92, 1.2, 0.56], h: 0.018, body: 1 },
+      { id: 2, sdf: ear, bmin: [-0.12, 0.92, -0.66], bmax: [0.38, 1.26, 0.66], h: 0.012 },
+      { id: 3, sdf: legs, bmin: [-0.8, -0.02, -0.5], bmax: [0.62, 0.34, 0.5], h: 0.013 },
+    ],
+    fields: (p, id) => coat.f(p, id === 2 ? 1 : id === 3 ? 2 : 0),
+    eyes: [e, { p: [e.p[0], e.p[1], -e.p[2]], n: [e.n[0], e.n[1], -e.n[2]] }],
+    blush: [bl, { p: [bl.p[0], bl.p[1], -bl.p[2]], n: [bl.n[0], bl.n[1], -bl.n[2]] }],
+    nose: anchor(head, [0.72, 0.7, 0], [1, 0, 0]), faceId: 4,
+    toes: [[0.57, 0.03, 0.2], [0.57, 0.03, -0.2]].map((p) => ({ p, n: [1, 0, 0] })),
+    top: { p: [0.3, 1.16, 0], n: [0, 1, 0] }, bow: [0.1, 1.15, 0.34],
+    bbox: [[-1.05, 0, -0.66], [0.92, 1.24, 0.66]],
+    tuft: 0.9, spiky: 0, eyeSize: 0.034, eyeTall: 1.55,
+  };
+}
+export const SKETCH = { key: "sketch", name: "Pastel sketch", how: "Measured from refs 4 and 5: thin crayon line in rosy brown, pure white fur with pale peach patches, pink-tinted toes, small tall eyes with a soft highlight, a tiny 人 mouth, cheek and leg lines.",
+  paper: "#fcfaf7", line: "#a37f73", lw: 1.35, gaps: 0.5, wob: 0.55, eye: "#5b3b35", hi: 2, blush: 0.32, mouth: "jin", shade: 0, grain: 0, pencil: 2, furStroke: 0, bot: 1, bumps: 1 };
+export function makeChar(kind, key) { return kind === "bunny" ? bunny(key) : kind === "g2" ? guinea2(key) : guinea(key); }
 export { GCOATS };
 export const VIEWS = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => -Math.PI / 2 + (k * Math.PI) / 4);
 export const VIEW_NAMES = ["Front", "Front 3/4", "Side", "Back 3/4", "Back", "Back 3/4", "Side", "Front 3/4"];
