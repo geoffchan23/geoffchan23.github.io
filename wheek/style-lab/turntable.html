@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wheek World: 12 rendering methods, 360°</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Nunito, system-ui, sans-serif; background: #f6f1fb; color: #2b1d3a; }
+  header, main, section { max-width: 1240px; margin: 0 auto; padding: 0 18px; }
+  h1, h2, h3 { font-family: Fredoka, system-ui, sans-serif; margin: 0; }
+  h1 { font-size: 34px; text-align: center; padding-top: 26px; }
+  .lede { text-align: center; max-width: 760px; margin: 8px auto 18px; color: #5d4d70; line-height: 1.45; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 6px 0; }
+  .chip { border: 2px solid #2b1d3a; background: #fff; border-radius: 999px; padding: 6px 13px; font: 700 14px Nunito, sans-serif; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: #2b1d3a; color: #fff; }
+  .viewer { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; background: #fff; border: 3px solid #2b1d3a; border-radius: 18px; padding: 16px; margin: 14px auto 26px; box-shadow: 0 5px 0 #2b1d3a; }
+  .stage { position: relative; border-radius: 14px; background: radial-gradient(circle at 50% 35%, #fffaf0, #efe4f7); touch-action: none; cursor: grab; overflow: hidden; }
+  .stage canvas { display: block; width: 100%; height: auto; }
+  .stage .hint { position: absolute; left: 10px; bottom: 8px; font-size: 13px; color: #7a6a8c; background: #ffffffcc; padding: 3px 8px; border-radius: 8px; }
+  .vinfo h2 { font-size: 28px; }
+  .vinfo .how { margin: 8px 0; line-height: 1.45; }
+  .vinfo .like { color: #7a5a9a; font-size: 14px; }
+  .snap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+  .snap button { font: 700 12px Nunito, sans-serif; border: 2px solid #d9cbe8; background: #faf6ff; border-radius: 10px; padding: 6px 2px; cursor: pointer; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 18px; padding-bottom: 20px; }
+  .card { background: #fff; border: 3px solid #2b1d3a; border-radius: 18px; padding: 14px; box-shadow: 0 5px 0 #2b1d3a; cursor: pointer; }
+  .card.on { outline: 4px solid #ff8fb1; outline-offset: 2px; }
+  .card h3 { font-size: 21px; display: flex; gap: 8px; align-items: center; }
+  .num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #2b1d3a; color: #fff; font-size: 14px; flex: none; }
+  .card p { margin: 5px 0 0; font-size: 14px; color: #5d4d70; line-height: 1.4; }
+  .card .like { color: #8a6aa8; font-size: 13px; }
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 10px; }
+  .cell { background: radial-gradient(circle at 50% 35%, #fffaf0, #f0e7f8); border-radius: 10px; position: relative; }
+  .cell canvas { display: block; width: 100%; height: auto; }
+  .cell span { position: absolute; left: 6px; top: 4px; font-size: 10px; color: #9a8aac; font-weight: 700; }
+  h2.sec { font-size: 26px; margin: 30px 0 6px; }
+  .src { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; padding-bottom: 40px; }
+  .src a { display: block; background: #fff; border: 3px solid #2b1d3a; border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; box-shadow: 0 4px 0 #2b1d3a; }
+  .src img { width: 100%; aspect-ratio: 16/10; object-fit: cover; display: block; background: #eee; }
+  .src div { padding: 8px 10px; font-size: 13px; line-height: 1.35; }
+  .src b { font-family: Fredoka, sans-serif; font-size: 15px; }
+  .busy { text-align: center; color: #7a6a8c; font-weight: 700; min-height: 22px; }
+  @media (max-width: 820px) { .viewer { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } h1 { font-size: 26px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Wheek World: 12 ways to render a guinea, all in 360°</h1>
+  <p class="lede">This round is real 3D. One guinea shape goes through twelve completely different rendering methods: toon shading, fur strands, raymarched clay, voxels, pixel sprites, refraction, ink and watercolour filters, stippling and more. Every one turns all the way round. Drag the big one to spin it, change the coat or the proportions, and tell me which numbers to keep.</p>
+  <div class="bar" id="coats"></div>
+  <div class="bar" id="props"></div>
+  <div class="busy" id="busy">Building the guinea…</div>
+</header>
+<main>
+  <div class="viewer">
+    <div class="stage" id="stage"><canvas id="big" width="640" height="520"></canvas><div class="hint">Drag to spin · double-tap to auto-spin</div></div>
+    <div class="vinfo">
+      <h2 id="vname"></h2>
+      <p class="how" id="vhow"></p>
+      <p class="like" id="vlike"></p>
+      <div class="snap" id="snap"></div>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+<section>
+  <h2 class="sec">Open-source guinea pig models we could use</h2>
+  <p class="lede" style="text-align:left;margin-left:0">All of these are CC Attribution on Sketchfab, so the game could use them with a credit. Downloading needs a free Sketchfab API token; with one I can drop any of them into the twelve renderers above (for example a real scanned guinea in the Cel toon or Pixel sprite style).</p>
+  <div class="src" id="src"></div>
+</section>
+<script src="sources.js"></script>
+<script type="module">
+import { buildAssets, makeAll, COATS, VIEWS, VIEW_NAMES } from "./turntable.js";
+const q = (s) => document.querySelector(s);
+const st = { coat: "dutch", ch: 0.55, method: 0, ang: VIEWS[1], spin: false };
+const qp = new URLSearchParams(location.search); if (qp.get("coat") in COATS) st.coat = qp.get("coat"); if (qp.has("ch")) st.ch = +qp.get("ch");
+const PROPS = [["Real guinea", 0], ["Game (in-between)", 0.55], ["Chibi", 1]];
+let methods = [], gen = 0;
+
+function chips(el, items, cur, on) {
+  el.innerHTML = "";
+  for (const [label, val] of items) {
+    const b = document.createElement("button"); b.className = "chip"; b.textContent = label; b.setAttribute("aria-pressed", val === cur);
+    b.onclick = () => { [...el.children].forEach((c) => c.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true"); on(val); };
+    el.appendChild(b);
+  }
+}
+chips(q("#coats"), Object.entries(COATS).map(([k, c]) => [c.name, k]), st.coat, (v) => { st.coat = v; rebuild(); });
+chips(q("#props"), PROPS, st.ch, (v) => { st.ch = v; rebuild(); });
+
+const big = q("#big"), bctx = big.getContext("2d");
+function drawBig() {
+  if (!methods.length) return;
+  bctx.clearRect(0, 0, big.width, big.height);
+  methods[st.method].draw(bctx, st.ang, big.width, big.height);
+}
+function select(i) {
+  st.method = i; const m = methods[i];
+  q("#vname").textContent = (i + 1) + ". " + m.name; q("#vhow").textContent = m.how; q("#vlike").textContent = "Feels like: " + m.like;
+  document.querySelectorAll(".card").forEach((c, j) => c.classList.toggle("on", j === i));
+  drawBig();
+}
+const snap = q("#snap");
+VIEWS.forEach((a, k) => { const b = document.createElement("button"); b.textContent = VIEW_NAMES[k] + (k > 4 ? " (L)" : k > 0 && k < 4 ? " (R)" : ""); b.onclick = () => { st.spin = false; st.ang = a; drawBig(); }; snap.appendChild(b); });
+
+// drag to rotate
+let drag = null, lastTap = 0;
+const stage = q("#stage");
+stage.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, a: st.ang }; stage.setPointerCapture(e.pointerId); const now = Date.now(); if (now - lastTap < 320) st.spin = !st.spin; lastTap = now; });
+stage.addEventListener("pointermove", (e) => { if (!drag) return; st.spin = false; st.ang = drag.a + (e.clientX - drag.x) * 0.012; drawBig(); });
+stage.addEventListener("pointerup", () => (drag = null));
+let lastT = 0;
+function tick(t) { if (st.spin && methods.length && t - lastT > 45) { st.ang += 0.06; drawBig(); lastT = t; } requestAnimationFrame(tick); }
+requestAnimationFrame(tick);
+
+async function rebuild() {
+  const my = ++gen; q("#busy").textContent = "Building the guinea…";
+  await new Promise((r) => setTimeout(r, 30));
+  const A = buildAssets(st.ch, st.coat);
+  methods = makeAll(A);
+  const grid = q("#grid");
+  if (!grid.children.length) {
+    methods.forEach((m, i) => {
+      const c = document.createElement("div"); c.className = "card";
+      c.innerHTML = `<h3><span class="num">${i + 1}</span>${m.name}</h3><p>${m.how}</p><p class="like">Feels like: ${m.like}</p><div class="strip">${VIEWS.map((_, k) => `<div class="cell"><span>${VIEW_NAMES[k]}</span><canvas width="260" height="212"></canvas></div>`).join("")}</div>`;
+      c.onclick = () => { select(i); stage.scrollIntoView({ behavior: "smooth", block: "center" }); };
+      grid.appendChild(c);
+    });
+  }
+  select(st.method);
+  const cards = [...grid.children];
+  for (let i = 0; i < methods.length; i++) {
+    const cvs = cards[i].querySelectorAll("canvas");
+    for (let k = 0; k < VIEWS.length; k++) {
+      if (my !== gen) return;
+      q("#busy").textContent = `Rendering turnarounds… ${i + 1} of ${methods.length}`;
+      const ctx = cvs[k].getContext("2d"); ctx.clearRect(0, 0, 260, 212);
+      methods[i].draw(ctx, VIEWS[k], 260, 212);
+    }
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  drawBig();
+  q("#busy").textContent = "";
+  window.__lab = { methods };
+  window.__done = true;
+}
+q("#src").innerHTML = (window.SOURCES || []).map((s) => `<a href="${s.url}" target="_blank" rel="noopener"><img src="${s.img}" alt="" loading="lazy"><div><b>${s.name}</b><br>by ${s.by} · ${s.lic}<br>${s.faces.toLocaleString()} faces</div></a>`).join("");
+rebuild();
+</script>
+</body>
+</html>
