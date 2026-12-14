@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wheek World: kawaii plush, flat art from 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Nunito, system-ui, sans-serif; background: #f4f0ea; color: #2b2230; }
+  header, main { max-width: 1240px; margin: 0 auto; padding: 0 18px; }
+  h1, h2, h3 { font-family: Fredoka, system-ui, sans-serif; margin: 0; }
+  h1 { font-size: 32px; text-align: center; padding-top: 26px; }
+  .lede { text-align: center; max-width: 780px; margin: 8px auto 16px; color: #5d5266; line-height: 1.45; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 6px 0; }
+  .chip { border: 2px solid #2b2230; background: #fff; border-radius: 999px; padding: 6px 13px; font: 700 14px Nunito, sans-serif; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: #2b2230; color: #fff; }
+  h2.sec { font-size: 24px; margin: 26px 0 10px; }
+  .matrix { display: grid; grid-template-columns: 120px repeat(5, 1fr); gap: 6px; align-items: center; }
+  .matrix .hd { font: 700 14px Fredoka, sans-serif; text-align: center; }
+  .matrix .rh { font: 700 14px Fredoka, sans-serif; }
+  .matrix canvas { width: 100%; height: auto; display: block; border-radius: 12px; cursor: pointer; }
+  .viewer { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; background: #fff; border: 3px solid #2b2230; border-radius: 18px; padding: 16px; margin: 14px auto 22px; box-shadow: 0 5px 0 #2b2230; }
+  .stage { position: relative; border-radius: 14px; overflow: hidden; touch-action: none; cursor: grab; }
+  .stage canvas { display: block; width: 100%; height: auto; }
+  .stage .hint { position: absolute; left: 10px; bottom: 8px; font-size: 13px; color: #7a6a8c; background: #ffffffcc; padding: 3px 8px; border-radius: 8px; }
+  .vinfo h2 { font-size: 28px; }
+  .vinfo p { line-height: 1.45; }
+  .vinfo .like { color: #8a6aa8; font-size: 14px; }
+  .snap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+  .snap button { font: 700 12px Nunito, sans-serif; border: 2px solid #ddd2e6; background: #fbf8ff; border-radius: 10px; padding: 6px 2px; cursor: pointer; }
+  .cards { display: grid; grid-template-columns: 1fr; gap: 16px; padding-bottom: 40px; }
+  .card { background: #fff; border: 3px solid #2b2230; border-radius: 18px; padding: 14px; box-shadow: 0 5px 0 #2b2230; cursor: pointer; }
+  .card.on { outline: 4px solid #ff8fb1; outline-offset: 2px; }
+  .card h3 { font-size: 20px; display: flex; gap: 8px; align-items: center; }
+  .num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #2b2230; color: #fff; font-size: 14px; flex: none; }
+  .card p { margin: 4px 0 0; font-size: 14px; color: #5d5266; }
+  .strip { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 10px; }
+  .strip canvas { width: 100%; height: auto; display: block; border-radius: 8px; }
+  .busy { text-align: center; color: #7a6a8c; font-weight: 700; min-height: 22px; }
+  @media (max-width: 820px) { .viewer { grid-template-columns: 1fr; } .strip { grid-template-columns: repeat(4, 1fr); } .matrix { grid-template-columns: 64px repeat(5, 1fr); } .matrix .hd, .matrix .rh { font-size: 11px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kawaii plush guinea: flat art drawn from 3D</h1>
+  <p class="lede">Round plush body after Tosiek, a kawaii face (big shiny eyes, blush, ω mouth), and five flat looks that are still real 3D underneath, so every one turns all the way round. The first two follow Paperman: soft flat tones with drawn lines on top.</p>
+  <div class="bar" id="coats"></div>
+  <div class="busy" id="busy">Building…</div>
+</header>
+<main>
+  <h2 class="sec">Every body shape × every look</h2>
+  <div class="matrix" id="matrix"></div>
+  <h2 class="sec">Spin it</h2>
+  <div class="bar" id="shapes"></div>
+  <div class="viewer">
+    <div class="stage" id="stage"><canvas id="big" width="640" height="520"></canvas><div class="hint">Drag to spin · double-tap to auto-spin</div></div>
+    <div class="vinfo"><h2 id="vname"></h2><p id="vhow"></p><p class="like" id="vlike"></p><div class="snap" id="snap"></div></div>
+  </div>
+  <h2 class="sec">360° turnarounds</h2>
+  <div class="cards" id="cards"></div>
+</main>
+<script type="module">
+import { build, SHAPES, COATS, STYLES, VIEWS, VIEW_NAMES } from "./kawaii.js";
+const q = (s) => document.querySelector(s);
+const qp = new URLSearchParams(location.search);
+const st = { coat: COATS[qp.get("coat")] ? qp.get("coat") : "tosiek", shape: SHAPES[qp.get("shape")] ? qp.get("shape") : "ball", style: 0, ang: -Math.PI / 3, spin: false };
+let built = {}, gen = 0;
+const tick0 = () => new Promise((r) => setTimeout(r, 0));
+function chips(el, items, cur, on) {
+  el.innerHTML = "";
+  for (const [label, val] of items) { const b = document.createElement("button"); b.className = "chip"; b.textContent = label; b.setAttribute("aria-pressed", val === cur); b.onclick = () => { [...el.children].forEach((c) => c.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true"); on(val); }; el.appendChild(b); }
+}
+chips(q("#coats"), Object.entries(COATS).map(([k, c]) => [c.name, k]), st.coat, (v) => { st.coat = v; rebuild(); });
+chips(q("#shapes"), Object.entries(SHAPES).map(([k, s]) => [s.name, k]), st.shape, (v) => { st.shape = v; drawBig(); turnarounds(gen); });
+const big = q("#big"), bctx = big.getContext("2d");
+const cur = () => built[st.shape];
+function drawBig() { if (!cur()) return; cur().draw(bctx, st.ang, big.width, big.height, STYLES[st.style]); }
+function select(i) {
+  st.style = i; const s = STYLES[i];
+  q("#vname").textContent = (i + 1) + ". " + s.name; q("#vhow").textContent = s.how; q("#vlike").textContent = "Feels like: " + s.like;
+  document.querySelectorAll(".card").forEach((c, j) => c.classList.toggle("on", j === i)); drawBig();
+}
+VIEWS.forEach((a, k) => { const b = document.createElement("button"); b.textContent = VIEW_NAMES[k]; b.onclick = () => { st.spin = false; st.ang = a; drawBig(); }; q("#snap").appendChild(b); });
+let drag = null, lastTap = 0; const stage = q("#stage");
+stage.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, a: st.ang }; stage.setPointerCapture(e.pointerId); const n = Date.now(); if (n - lastTap < 320) st.spin = !st.spin; lastTap = n; });
+stage.addEventListener("pointermove", (e) => { if (!drag) return; st.spin = false; st.ang = drag.a + (e.clientX - drag.x) * 0.012; drawBig(); });
+stage.addEventListener("pointerup", () => (drag = null));
+let lt = 0; (function loop(t) { if (st.spin && t - lt > 50) { st.ang += 0.07; drawBig(); lt = t; } requestAnimationFrame(loop); })(0);
+
+// matrix
+const mx = q("#matrix");
+mx.innerHTML = `<div></div>` + STYLES.map((s, i) => `<div class="hd">${i + 1}. ${s.name}</div>`).join("") +
+  Object.entries(SHAPES).map(([k, s]) => `<div class="rh">${s.name}</div>` + STYLES.map((_, i) => `<canvas data-shape="${k}" data-style="${i}" width="240" height="200"></canvas>`).join("")).join("");
+mx.querySelectorAll("canvas").forEach((c) => (c.onclick = () => { st.shape = c.dataset.shape; chips(q("#shapes"), Object.entries(SHAPES).map(([k, s]) => [s.name, k]), st.shape, (v) => { st.shape = v; drawBig(); turnarounds(gen); }); select(+c.dataset.style); turnarounds(gen); stage.scrollIntoView({ behavior: "smooth", block: "center" }); }));
+// cards
+q("#cards").innerHTML = STYLES.map((s, i) => `<div class="card"><h3><span class="num">${i + 1}</span>${s.name}</h3><p>${s.how} <i>Feels like: ${s.like}</i></p><div class="strip">${VIEWS.map(() => `<canvas width="220" height="180"></canvas>`).join("")}</div></div>`).join("");
+document.querySelectorAll(".card").forEach((c, i) => (c.onclick = () => { select(i); stage.scrollIntoView({ behavior: "smooth", block: "center" }); }));
+
+async function turnarounds(my) {
+  const cards = document.querySelectorAll(".card");
+  for (let i = 0; i < STYLES.length; i++) {
+    const cv = cards[i].querySelectorAll("canvas");
+    for (let k = 0; k < 8; k++) { if (my !== gen) return; cur().draw(cv[k].getContext("2d"), VIEWS[k], 220, 180, STYLES[i]); }
+    await tick0();
+  }
+}
+async function rebuild() {
+  const my = ++gen; q("#busy").textContent = "Building…"; await tick0();
+  built = {};
+  for (const k of Object.keys(SHAPES)) { built[k] = build(k, st.coat); await tick0(); if (my !== gen) return; }
+  select(st.style);
+  for (const c of mx.querySelectorAll("canvas")) { if (my !== gen) return; built[c.dataset.shape].draw(c.getContext("2d"), -Math.PI / 3, 240, 200, STYLES[+c.dataset.style]); }
+  await tick0();
+  q("#busy").textContent = "Rendering turnarounds…";
+  await turnarounds(my);
+  if (my !== gen) return;
+  q("#busy").textContent = "";
+  window.__lab = { built, STYLES, VIEWS }; window.__done = true;
+}
+rebuild();
+</script>
+</body>
+</html>

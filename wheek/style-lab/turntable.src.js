@@ -8,14 +8,14 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 // ---------------- small math ----------------
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const smin = (a, b, k) => { const h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1); return b + (a - b) * h - k * h * (1 - h); };
-const smax = (a, b, k) => -smin(-a, -b, k);
-const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-const lin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-function hash3(x, y, z) { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); }
-function vnoise(x, y, z) {
+export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+export const smin = (a, b, k) => { const h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1); return b + (a - b) * h - k * h * (1 - h); };
+export const smax = (a, b, k) => -smin(-a, -b, k);
+export const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+export const lin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+export const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+export function hash3(x, y, z) { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); }
+export function vnoise(x, y, z) {
   const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
   let fx = x - xi, fy = y - yi, fz = z - zi;
   fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
@@ -26,7 +26,7 @@ function vnoise(x, y, z) {
 }
 const fbm = (x, y, z) => 0.6 * vnoise(x, y, z) + 0.3 * vnoise(x * 2.1, y * 2.1, z * 2.1) + 0.1 * vnoise(x * 4.3, y * 4.3, z * 4.3);
 
-function rotInv(rx, ry, rz) { // returns transpose of Rz*Ry*Rx (inverse rotation)
+export function rotInv(rx, ry, rz) { // returns transpose of Rz*Ry*Rx (inverse rotation)
   const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry), cz = Math.cos(rz), sz = Math.sin(rz);
   const R = [
     [cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx],
@@ -35,12 +35,12 @@ function rotInv(rx, ry, rz) { // returns transpose of Rz*Ry*Rx (inverse rotation
   ];
   return [[R[0][0], R[1][0], R[2][0]], [R[0][1], R[1][1], R[2][1]], [R[0][2], R[1][2], R[2][2]]];
 }
-function ell(x, y, z, r) {
+export function ell(x, y, z, r) {
   const k0 = Math.hypot(x / r[0], y / r[1], z / r[2]);
   const k1 = Math.hypot(x / (r[0] * r[0]), y / (r[1] * r[1]), z / (r[2] * r[2]));
   return k1 < 1e-9 ? -Math.min(r[0], r[1], r[2]) : (k0 * (k0 - 1)) / k1;
 }
-function prim(p, P) {
+export function prim(p, P) {
   let x = p[0] - P.c[0], y = p[1] - P.c[1], z = (P.m ? Math.abs(p[2]) : p[2]) - P.c[2];
   if (P.R) { const R = P.R; const a = R[0][0] * x + R[0][1] * y + R[0][2] * z, b = R[1][0] * x + R[1][1] * y + R[1][2] * z, c = R[2][0] * x + R[2][1] * y + R[2][2] * z; x = a; y = b; z = c; }
   return ell(x, y, z, P.r);
@@ -121,18 +121,18 @@ export function colorAt(p, coat, M) {
 }
 
 // ---------------- meshing: surface nets ----------------
-function sampleGrid(M, h) {
+export function sampleGrid(M, h) {
   const n = [0, 1, 2].map((i) => Math.ceil((M.bmax[i] - M.bmin[i]) / h) + 1);
   const v = new Float32Array(n[0] * n[1] * n[2]);
   for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++)
     v[i + n[0] * (j + n[1] * k)] = M.sdf([M.bmin[0] + i * h, M.bmin[1] + j * h, M.bmin[2] + k * h]);
   return { n, v, h, bmin: M.bmin };
 }
-function grad(M, p, e = 0.004) {
+export function grad(M, p, e = 0.004) {
   const g = [0, 1, 2].map((i) => { const a = p.slice(), b = p.slice(); a[i] += e; b[i] -= e; return M.sdf(a) - M.sdf(b); });
   const l = Math.hypot(...g) || 1; return g.map((x) => x / l);
 }
-function surfaceNets(G) {
+export function surfaceNets(G) {
   const { n, v, h, bmin } = G, [nx, ny, nz] = n;
   const id = (i, j, k) => i + nx * (j + ny * k);
   const cellV = new Int32Array((nx - 1) * (ny - 1) * (nz - 1)).fill(-1);
@@ -163,7 +163,7 @@ function surfaceNets(G) {
   }
   return { pos, idx };
 }
-function orient(M, pos, idx) { // make every triangle face outwards
+export function orient(M, pos, idx) { // make every triangle face outwards
   for (let t = 0; t < idx.length; t += 3) {
     const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
     const u = [pos[b] - pos[a], pos[b + 1] - pos[a + 1], pos[b + 2] - pos[a + 2]], w = [pos[c] - pos[a], pos[c + 1] - pos[a + 1], pos[c + 2] - pos[a + 2]];
@@ -246,7 +246,7 @@ const outlineMat = (w, colorExpr) => new THREE.ShaderMaterial({
   vertexShader: `uniform float w; varying vec3 vC; void main(){ vC=color; vec4 mv=modelViewMatrix*vec4(position,1.); vec3 n=normalize(normalMatrix*normal); mv.xyz+=n*w*(-mv.z)/6.4; gl_Position=projectionMatrix*mv; }`,
   fragmentShader: `varying vec3 vC; void main(){ gl_FragColor=vec4(${colorExpr},1.); \n#include <colorspace_fragment>\n }`,
 });
-const GL_NOISE = `
+export const GL_NOISE = `
 float hash13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float hash12(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 float vn2(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),f.x),f.y);}
@@ -254,14 +254,14 @@ float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(
 `;
 
 // full-screen pass helper
-const fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-function fsPass(frag, uniforms) {
+export const fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+export function fsPass(frag, uniforms) {
   const m = new THREE.ShaderMaterial({ uniforms, vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: frag, depthTest: false, depthWrite: false, transparent: true });
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false;
   const s = new THREE.Scene(); s.add(q); return { scene: s, mat: m };
 }
-const RTs = {};
-function rt(key, w, h, opts = {}) {
+export const RTs = {};
+export function rt(key, w, h, opts = {}) {
   const k = key + w + "x" + h; if (RTs[k]) return RTs[k];
   const o = { type: THREE.HalfFloatType, samples: opts.samples || 0 };
   if (opts.depth) o.depthTexture = new THREE.DepthTexture(w, h);
