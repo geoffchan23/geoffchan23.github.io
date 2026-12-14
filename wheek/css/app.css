@@ -1016,3 +1016,13 @@ body.in-game .upd-bar { display: none; }
 @media (max-width: 340px) { .act { font-size: 10px; letter-spacing: -.2px; } .act span { font-size: 20px; } }
 .out-stage, .out-root { overflow: clip; }
 @media (max-width: 340px) { .v-home .bubble { top: 46px; padding: 3px 10px; font-size: 13px; border-width: 3px; } .v-home .bubble::after { display: none; } }
+
+/* ---------- secret flag tree (Lucky Hollow door) ---------- */
+.secret-tap { position: absolute; z-index: 3; width: 48px; height: 66px; transform: translate(-50%, -82%); border: none; background: none; padding: 0; margin: 0; -webkit-tap-highlight-color: transparent; }
+.secret-tap:focus { outline: none; }
+#secretTree .st-in { transform-box: fill-box; transform-origin: 50% 100%; }
+#secretTree .st-in.rustle { animation: stRustle .45s ease-in-out; }
+#secretTree .st-flag { transform-box: fill-box; transform-origin: 0 50%; animation: stFlag 1.6s ease-in-out infinite; }
+@keyframes stRustle { 25% { transform: rotate(-6deg); } 60% { transform: rotate(5deg); } }
+@keyframes stFlag { 50% { transform: scaleX(.75) skewY(6deg); } }
+@media (prefers-reduced-motion: reduce) { #secretTree .st-flag, #secretTree .st-in.rustle { animation: none; } }

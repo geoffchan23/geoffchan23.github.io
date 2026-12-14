@@ -16,6 +16,10 @@ const PLACES = {
   swamp: { name: "Stinky Swamp", ico: "🐸", x: 24, y: 90, color: "#d7ecc0", npc: "swampy", blurb: "Gross treasure" },
   lab: { name: "Slime Lab", ico: "🧪", x: 76, y: 90, color: "#d6ffe4", npc: "gloop", blurb: "Make & sell slime" },
 };
+/* Secret: not in PLACES, so it gets no landmark, label, badge, outing or quest. Its only door is the
+   flag tree on the map (SECRET_TREE, in map units), tapped 3 times quickly. */
+const SECRET = { den: { name: "Lucky Hollow", ico: "🌳", color: "#ffe9b3", npc: "badger" } };
+const SECRET_TREE = { x: 362, y: 712 };
 
 /* ---------- MAP ---------- */
 function mapSVG() {
@@ -65,6 +69,7 @@ function mapSVG() {
     ${Array.from({ length: 7 }, (_, i) => `<circle class="bubble-swamp" style="animation-delay:${i * .5}s" cx="${50 + i * 18}" cy="${1060 + (i % 3) * 18}" r="${3 + (i % 3) * 2}" fill="#c8f08e" stroke="#2b1640" stroke-width="1.5"/>`).join("")}
     <path d="M60 1040q6 -20 2 -36M70 1044q10 -16 14 -34M150 1110q4 -20 -2 -34" stroke="#3f6a1a" stroke-width="4" fill="none" stroke-linecap="round"/>
     ${flowers}${trees}
+    <g id="secretTree" transform="translate(${SECRET_TREE.x} ${SECRET_TREE.y})"><g class="st-in">${tree(0, 0, .95)}<path d="M2 -30v-26" stroke="#8a5a3c" stroke-width="2.5" stroke-linecap="round"/><path class="st-flag" d="M2 -56l13 4-13 5Z" fill="#ff5a5f" stroke="#2b1640" stroke-width="2" stroke-linejoin="round"/></g></g>
     ${bld(px(P.meadow) + 30, py(P.meadow) + 20, 0, 0, "#fff", "#fff", "none").replace(/<rect[^>]*\/>/, "")}
     ${bld(px(P.vet), py(P.vet) + 18, 70, 44, "#fff", "#5fd3ff", "dome")}<path d="M${px(P.vet) - 6} ${py(P.vet) - 40}h12M${px(P.vet)} ${py(P.vet) - 46}v12" stroke="#ff5a5f" stroke-width="5"/>
     ${bld(px(P.squeakmart), py(P.squeakmart) + 18, 78, 46, "#fff6d6", "#ff9f43")}
@@ -104,11 +109,22 @@ VIEWS.map = (el) => {
       ${mapSVG()}
       ${Object.entries(PLACES).map(([id, p]) => { const b = placeBadge(id); return `<button class="lm" data-place="${id}" style="left:${p.x}%;top:${p.y}%;--lc:${p.color}"><span class="lm-ico">${p.ico}</span><span class="lm-name">${esc(p.name)}</span>${b !== "" ? `<span class="badge">${b}</span>` : ""}</button>`; }).join("")}
       ${ev.id === "merchant" ? `<button class="lm merchant" data-go="shop/merchant" style="left:50%;top:41%;--lc:#e8dcff"><span class="lm-ico">🧙‍♂️</span><span class="lm-name">Wandering Merchant</span><span class="badge">1h</span></button>` : ""}
+      <button class="secret-tap" id="secretTap" aria-label="Tree" style="left:${SECRET_TREE.x / 4}%;top:${SECRET_TREE.y / 1180 * 100}%"></button>
       <div class="me" id="me" style="left:${pos.x}%;top:calc(${pos.y}% + 34px)">${guineaSVG(g, { size: 58, mood: "happy" })}</div>
     </div>`;
   const wrap = $("#mapWrap", el), me = $("#me", el);
   $$("[data-place]", el).forEach(b => b.onclick = () => walkTo(b.dataset.place, b));
   $$("[data-go]", el).forEach(b => b.onclick = () => { play("click"); go(b.dataset.go); });
+  // the flag tree: 3 quick taps opens Lucky Hollow. 1-2 taps just rustle it like a normal tree.
+  let taps = 0, tapT = 0;
+  $("#secretTap", el).onclick = () => {
+    const t = Date.now(); taps = t - tapT < 1200 ? taps + 1 : 1; tapT = t;
+    const st = $("#secretTree .st-in", el); st.classList.remove("rustle"); void st.getBoundingClientRect(); st.classList.add("rustle");
+    if (taps < 3) { play("pop"); haptic(6); return; }
+    taps = 0; play("sparkle"); haptic(20);
+    const [x, y] = centerOf($("#secretTap", el)); confetti(x, y, 30);
+    setTimeout(() => go("place/den"), reduceMotion ? 50 : 450);
+  };
   // keep current spot in view
   setTimeout(() => { const r = me.getBoundingClientRect(); if (r.top > innerHeight * .7 || r.top < 80) scrollTo({ top: r.top + scrollY - innerHeight / 2, behavior: "auto" }); }, 30);
   function walkTo(id, btn) {
@@ -135,7 +151,7 @@ VIEWS.map = (el) => {
 
 /* ---------- generic place page ---------- */
 function placeHeader(id, extra = "") {
-  const p = PLACES[id] || { name: "Wandering Merchant", ico: "🧙‍♂️", color: "#e8dcff" };
+  const p = PLACES[id] || SECRET[id] || { name: "Wandering Merchant", ico: "🧙‍♂️", color: "#e8dcff" };
   return `<header class="place-hd" style="--pc:${p.color}"><button class="back" data-back aria-label="Back to map">◀ Map</button><span class="ph-ico">${p.ico}</span><h1>${esc(p.name)}</h1>${extra}</header>${typeof companionHTML === "function" ? companionHTML() : ""}`;
 }
 function wireCommon(el) {
@@ -316,15 +332,17 @@ PLACE_VIEWS.post = (el) => {
 };
 
 /* ---------- GAME HALLS ---------- */
-const HALLS = { arcade: "Free games! The better you play, the more coins you win.", carnival: "Free games of skill! Beat your best score for bigger prizes.", swamp: "Stinky games for brave guineas. Hold your nose!" };
+const HALLS = { arcade: "Free games! The better you play, the more coins you win.", carnival: "Free games of skill! Beat your best score for bigger prizes.", swamp: "Stinky games for brave guineas. Hold your nose!", den: "Games of chance! Bet coins, win BIG... or lose them. Shhh, it's a secret." };
 function hallView(id) {
   return (el) => {
     const games = Object.values(WW.games).filter(g => g.place === id || (id === "arcade" && g.place === "lab"));
     const ev = currentEvent();
     const x2 = ev.id === "golden" || (ev.id === "fartstorm" && id === "swamp");
     el.innerHTML = placeHeader(id, x2 ? `<span class="sale-tag">x2 COINS!</span>` : "") + `<div class="pad">
-      ${npcBox(PLACES[id].npc)}
+      ${npcBox((PLACES[id] || SECRET[id]).npc)}
       <p class="muted center">${HALLS[id]}</p>
+      ${id === "den" ? `<button class="wheel-tile card" data-go="place/wheel"><span class="big-emoji sm">🎡</span><span><b>Prize Wheel</b><small>${G.daily.spun ? "Spin again for 30 coins" : "Your FREE daily spin is ready!"}</small></span>${G.daily.spun ? "" : `<span class="badge">FREE</span>`}</button>
+      <button class="wheel-tile card" data-go="place/well"><span class="big-emoji sm">⛲</span><span><b>Wishing Well</b><small>Toss a coin, make a wish. It might burp.</small></span></button>` : ""}
       <div class="game-grid">${games.map(g => `<button class="game-tile" data-play="${g.id}"><span class="gt-ico">${g.icon}</span><b>${esc(g.name)}</b><small>${esc(g.blurb)}</small><span class="gt-kind ${g.kind}">${g.kind === "luck" ? "🎲 Luck" : "🎯 Skill"}</span>${G.best[g.id] ? `<span class="gt-best">Best: ${fmt(G.best[g.id])}</span>` : ""}</button>`).join("") || `<p class="muted">The games are still being set up! Come back soon.</p>`}</div>
     </div>`;
     wireCommon(el);
@@ -333,6 +351,89 @@ function hallView(id) {
 }
 PLACE_VIEWS.arcade = hallView("arcade");
 PLACE_VIEWS.carnival = hallView("carnival");
+PLACE_VIEWS.den = hallView("den");
+
+/* ---------- PRIZE WHEEL (Lucky Hollow) ---------- */
+const WHEEL = [
+  { t: "10", c: "#ffd84d", rw: { coins: 10 }, w: 20 }, { t: "💨", c: "#b6e36a", rw: null, w: 12 }, { t: "25", c: "#ff8fc7", rw: { coins: 25 }, w: 18 },
+  { t: "🎒", c: "#5fd3ff", rw: { item: "box_snack", n: 1 }, w: 10 }, { t: "50", c: "#c7b3ff", rw: { coins: 50 }, w: 14 }, { t: "🧪", c: "#7be04a", rw: { item: "slimekit", n: 2 }, w: 10 },
+  { t: "100", c: "#ff9f43", rw: { coins: 100 }, w: 8 }, { t: "📦", c: "#ff8fc7", rw: { item: "box_squishy", n: 1 }, w: 4 }, { t: "✨", c: "#fff3a8", rw: { item: "goldlettuce", n: 1 }, w: 3 }, { t: "500", c: "#ff3d9a", rw: { coins: 500 }, w: 1 },
+];
+PLACE_VIEWS.wheel = (el) => {
+  const n = WHEEL.length, seg = 360 / n;
+  const wedges = WHEEL.map((s, i) => { const a0 = (i * seg - 90) * Math.PI / 180, a1 = ((i + 1) * seg - 90) * Math.PI / 180, mid = (i + .5) * seg; return `<path d="M0 0L${(Math.cos(a0) * 140).toFixed(1)} ${(Math.sin(a0) * 140).toFixed(1)}A140 140 0 0 1 ${(Math.cos(a1) * 140).toFixed(1)} ${(Math.sin(a1) * 140).toFixed(1)}Z" fill="${s.c}" stroke="#2b1640" stroke-width="3"/><text transform="rotate(${mid}) translate(0 -100) rotate(${-mid} 0 0)" text-anchor="middle" dominant-baseline="middle" font-family="Bagel Fat One, sans-serif" font-size="${s.t.length > 2 ? 20 : 24}" fill="#2b1640">${s.t}</text>`; }).join("");
+  el.innerHTML = placeHeader("den") + `<div class="pad center">
+    ${npcBox("badger", "Spin the wheel! One FREE spin every day. After that it's 30 coins. Round and round she goes!")}
+    <div class="wheel-wrap"><div class="pointer">▼</div><svg class="wheel" id="wheel" viewBox="-150 -150 300 300"><circle r="148" fill="#2b1640"/>${wedges}<circle r="22" fill="#fff" stroke="#2b1640" stroke-width="4"/><text text-anchor="middle" dominant-baseline="middle" font-size="22">🐹</text></svg></div>
+    <button class="btn green big" id="spin">${G.daily.spun ? `Spin ${COIN}30` : "FREE SPIN!"}</button>
+    <button class="btn white small" data-go="place/den">Back to Lucky Hollow</button>
+    <div id="wheelOut" class="wish-out"></div></div>`;
+  wireCommon(el);
+  let rot = 0, busy = false, tk = 0, done = 0;
+  $("#spin", el).onclick = () => {
+    if (busy) return;
+    if (G.daily.spun) { if (!spendCoins(30)) return; } else G.daily.spun = true;
+    busy = true; saveSoon();
+    const idx = weighted(WHEEL.map((s, i) => ({ i, w: s.w }))).i;
+    const target = 360 * 6 + (360 - (idx + .5) * seg) + (Math.random() - .5) * seg * .6;
+    rot = rot - (rot % 360) + target;
+    const w = $("#wheel", el); w.style.transition = "transform 4.2s cubic-bezier(.12,.7,.08,1)"; w.style.transform = `rotate(${rot}deg)`;
+    let ticks = 0; tk = setInterval(() => { play("tick"); if (++ticks > 34) clearInterval(tk); }, 110);
+    // the prize is paid even if she leaves mid-spin
+    const s = WHEEL[idx]; if (s.rw) grant(Object.assign({}, s.rw)); else G.stats.toots++;
+    if (s.rw && s.rw.coins >= 500) G.stats.bigWin = Math.max(G.stats.bigWin, 500);
+    saveSoon();
+    done = setTimeout(() => {
+      clearInterval(tk); busy = false;
+      const out = $("#wheelOut", el); const [x, y] = centerOf(w);
+      if (!s.rw) { play("fart"); gas(x, y, 30); out.innerHTML = "💨 <b>TOOT!</b> You won... a smell. Spin again?"; }
+      else { if (s.rw.coins) { coinRain(x, y, 12); floatText(x, y, "+" + s.rw.coins, "#e0a800", 30); } if ((s.rw.coins || 0) >= 100 || s.t === "✨" || s.t === "📦") { play("bigwin"); confetti(x, y, 100); } else play("win"); out.innerHTML = s.rw.coins ? `You won <b>${s.rw.coins} coins!</b>` : `You won <b>${s.rw.n > 1 ? s.rw.n + "x " : ""}${esc(ITEM[s.rw.item].name)}</b>! It's in your Bag.`; }
+      $("#spin", el).innerHTML = `Spin ${COIN}30`; checkAchievements(); renderCoins();
+    }, 4300);
+  };
+  return () => { clearInterval(tk); clearTimeout(done); };
+};
+
+/* ---------- WISHING WELL (Lucky Hollow) ---------- */
+PLACE_VIEWS.well = (el) => {
+  el.innerHTML = placeHeader("den") + `<div class="pad">
+    ${npcBox("wisher")}
+    <div class="well-stage"><div class="well" id="well"><div class="well-water"></div><span class="well-face">😮</span></div></div>
+    <p class="center muted">Toss coins and make a wish. The well might give you something amazing... or just burp.</p>
+    <div class="bets">${[10, 50, 200].map(n => `<button class="btn ${n === 200 ? "pink" : "sky"}" data-wish="${n}">Toss ${COIN}${n}</button>`).join("")}</div>
+    <div id="wishOut" class="wish-out"></div>
+    <p class="center"><button class="btn white small" data-go="place/den">Back to Lucky Hollow</button></p>
+  </div>`;
+  wireCommon(el);
+  let busy = false, t = 0;
+  $$("[data-wish]", el).forEach(b => b.onclick = () => {
+    if (busy) return; const n = +b.dataset.wish; if (!spendCoins(n)) return; busy = true;
+    play("whoosh"); const well = $("#well", el); well.classList.remove("plop"); void well.offsetWidth; well.classList.add("plop");
+    const r = weighted([{ k: "burp", w: 34 }, { k: "half", w: 18 }, { k: "same", w: 14 }, { k: "double", w: 16 }, { k: "item", w: 10 }, { k: "triple", w: 5 }, { k: "box", w: 2.5 }, { k: "mega", w: .6 }]).k;
+    const item = r === "item" ? (n >= 200 ? pick(["vitc", "lovepotion", "box_squishy", "squeaky", "haycake"]) : n >= 50 ? pick(["haycake", "squeaky", "box_snack", "slimekit", "strawberry"]) : pick(["strawberry", "lettuce", "chew", "slimekit"])) : null;
+    const back = { half: Math.round(n / 2), same: n, double: n * 2, triple: n * 3, mega: n * 10 }[r] || 0;
+    // pay out right away so leaving mid-wish never loses the prize
+    if (back) { addCoins(back); if (r === "mega") G.stats.bigWin = Math.max(G.stats.bigWin, back); }
+    if (item) addItem(item, 1); if (r === "box") addItem("box_fashion", 1);
+    saveSoon();
+    t = setTimeout(() => {
+      const out = $("#wishOut", el); const face = $(".well-face", el);
+      const [x, y] = centerOf(well);
+      if (back) { coinRain(x, y, Math.min(20, 4 + back / 20)); floatText(x, y - 20, "+" + back, "#e0a800", 26); bumpCoins(); }
+      if (r === "burp") { play("burp"); face.textContent = "🤢"; out.innerHTML = `<b>*BUUURP*</b> The well ate your coins. Rude.`; }
+      else if (r === "half") { face.textContent = "😐"; out.innerHTML = `The well spat half your coins back. "Blub."`; }
+      else if (r === "same") { face.textContent = "🙂"; out.innerHTML = `The well gave your coins back. It's shy.`; }
+      else if (r === "double") { play("win"); face.textContent = "😄"; out.innerHTML = `<b>Wish granted!</b> Double coins!`; }
+      else if (r === "triple") { play("bigwin"); confetti(x, y, 60); face.textContent = "🤩"; out.innerHTML = `<b>TRIPLE!</b> The well loves you!`; }
+      else if (r === "item") { play("sparkle"); face.textContent = "😊"; out.innerHTML = `A <b>${esc(ITEM[item].name)}</b> floated up! ${ITEM[item].ico}`; }
+      else if (r === "box") { play("bigwin"); confetti(x, y, 80); face.textContent = "🥰"; out.innerHTML = `<b>A Fashion Mystery Bag!</b> Open it from your Bag!`; }
+      else { play("bigwin"); confetti(x, y, 150); document.body.classList.add("flash"); setTimeout(() => document.body.classList.remove("flash"), 500); face.textContent = "🤯"; out.innerHTML = `<b>MEGA WISH!!! 10x COINS!!!</b>`; }
+      out.classList.remove("pop"); void out.offsetWidth; out.classList.add("pop");
+      busy = false; checkAchievements();
+    }, 900);
+  });
+  return () => clearTimeout(t);
+};
 
 /* ---------- SWAMP ---------- */
 const fishCasts = () => (G.fish && G.fish.h === hourIdx()) ? G.fish.n : 0;
@@ -367,13 +468,14 @@ VIEWS.play = (el, id) => {
   const counted = { v: false };
   const count = () => { if (counted.v) return; counted.v = true; tutMark("game"); G.stats.games++; questProgress("play"); addXP(8); checkAchievements(); };
   const ev = currentEvent();
-  const mult = ev.id === "golden" || (ev.id === "fartstorm" && def.place === "swamp") ? 2 : 1;
+  const luck = def.kind === "luck";
+  const mult = !luck && (ev.id === "golden" || (ev.id === "fartstorm" && def.place === "swamp")) ? 2 : 1;
   let inst = null, ended = false;
   const g = activeG();
   const api = {
     coins: () => G.coins,
     spend(n) { if (G.coins < n) { play("buzz"); return false; } G.coins -= n; G.stats.spent += n; renderCoins(); count(); saveSoon(); return true; },
-    award(n, opts = {}) { n = Math.max(0, Math.round(n * mult * keeperBonus() * (buddyPower("champ") ? 1.25 : 1) * (activeG().trick === "whiz" ? 1.1 : 1))); tireOut(activeG(), 5); if (!n) return 0; G.coins += n; G.stats.earned += n; G.daily.earned = (G.daily.earned || 0) + n; questProgress("earn", n); if (n > (G.stats.bigWin || 0)) G.stats.bigWin = n; renderCoins(); bumpCoins(); count(); saveSoon(); checkAchievements(); return n; },
+    award(n, opts = {}) { n = Math.max(0, Math.round(luck ? n : n * mult * keeperBonus() * (buddyPower("champ") ? 1.25 : 1) * (activeG().trick === "whiz" ? 1.1 : 1))); tireOut(activeG(), 5); if (!n) return 0; G.coins += n; G.stats.earned += n; G.daily.earned = (G.daily.earned || 0) + n; questProgress("earn", n); if (n > (G.stats.bigWin || 0)) G.stats.bigWin = n; renderCoins(); bumpCoins(); count(); saveSoon(); checkAchievements(); return n; },
     multiplier: mult,
     get muted() { return !!G.settings.muted; },
     best: gid => G.best[gid] || 0,
@@ -384,7 +486,7 @@ VIEWS.play = (el, id) => {
     highscore(gid, score) { const b = G.best[gid] || 0; if (score > b) { G.best[gid] = score; saveSoon(); return { best: score, isNew: true }; } return { best: b, isNew: false }; },
     done(s = {}) {
       count(); if (ended) return; ended = true;
-      const m = openModal(`<div class="center"><div class="big-emoji">${def.icon}</div><h2>${esc(s.title || "Round over!")}</h2>${s.text ? `<p class="mtext">${esc(s.text)}</p>` : ""}${keeperBonus() > 1 ? `<p class="muted">Includes your keeper level ${G.level} bonus: +${Math.round((keeperBonus() - 1) * 100)}%</p>` : ""}<div class="earned">${COIN}<b>+${fmt(s.earned || 0)}</b></div>${mult > 1 ? `<p class="kicker">x${mult} event bonus included!</p>` : ""}<div class="mrow"><button class="btn white" data-leave>Leave</button><button class="btn green" data-again>Play again</button></div></div>`, { sticky: true });
+      const m = openModal(`<div class="center"><div class="big-emoji">${def.icon}</div><h2>${esc(s.title || "Round over!")}</h2>${s.text ? `<p class="mtext">${esc(s.text)}</p>` : ""}${keeperBonus() > 1 && !luck ? `<p class="muted">Includes your keeper level ${G.level} bonus: +${Math.round((keeperBonus() - 1) * 100)}%</p>` : ""}<div class="earned">${COIN}<b>+${fmt(s.earned || 0)}</b></div>${mult > 1 ? `<p class="kicker">x${mult} event bonus included!</p>` : ""}<div class="mrow"><button class="btn white" data-leave>Leave</button><button class="btn green" data-again>Play again</button></div></div>`, { sticky: true });
       if ((s.earned || 0) > 0) { play("win"); confetti(innerWidth / 2, innerHeight / 3, 50); }
       $("[data-again]", m.el).onclick = () => { m.close(); remount(); };
       $("[data-leave]", m.el).onclick = () => { m.close(); back(); };

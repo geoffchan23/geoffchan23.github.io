@@ -210,7 +210,8 @@ const NPCS = {
   pidge: { name: "Postmaster Pidge", ico: "🐦", role: "Post Office", lines: ["Coo! A package arrives every day, rain or shine or fart storm!", "We deliver one package a day. After that the couriers nap. Even raccoons need sleep!", "Some couriers are weird. That raccoon? Not employed here."] },
   hayley: { name: "Farmer Hayley", ico: "👩‍🌾", role: "Guinea Farm", lines: ["Plant seeds, grow veggies, scoop poops. Farm life!", "Keep the hay rack full and the herd feeds itself!", "Poop is just fertilizer that hasn't found its purpose yet."] },
   butterfly: { name: "Flutter", ico: "🦋", role: "Rainbow Meadow keeper", lines: ["Everyone here was loved very much.", "The flowers grow a little brighter for each guinea who rests here.", "They're running through the softest grass now, eating all the dandelions."] },
-  wisher: { name: "The Wishing Well", ico: "⛲", role: "Town Square", lines: ["Toss a coin... make a wish... *blub blub*", "I grant wishes. Sometimes. When I feel like it. *blub*"] },
+  badger: { name: "Bingo the Badger", ico: "🦡", role: "Lucky Hollow", lines: ["Psst! You found the secret tree! Welcome to Lucky Hollow. Don't tell the skunk.", "Games of CHANCE down here! Bet a little, maybe win a lot. Maybe lose it all. That's the fun part!", "Only the cleverest guineas know about the flag tree. You must be one of them.", "Remember: the house always... wait, I AM the house. It's a tree. Whatever. Good luck!"] },
+  wisher: { name: "The Wishing Well", ico: "⛲", role: "Lucky Hollow", lines: ["Toss a coin... make a wish... *blub blub*", "I grant wishes. Sometimes. When I feel like it. *blub*"] },
   merchant: { name: "Zanzibar the Wanderer", ico: "🧙‍♂️", role: "Wandering Merchant", lines: ["Rare wares from far-off lands! Only here for one hour!", "This hat? Worn by the Guinea Queen herself. Probably."] },
 };
 
