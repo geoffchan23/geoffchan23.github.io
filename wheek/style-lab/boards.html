@@ -15,8 +15,13 @@
 </head>
 <body>
 <main>
-  <h1>Style 2: Pastel sketch</h1>
-  <p class="lede">Hand-built 2D drawings in the style of the pastel guinea sheets: front-facing loaf bodies, tiny feet, droopy ear flaps, small eyes, crayon fills and a light pencil line.</p>
+  <h1>Style 2: Pastel sketch (your drawings)</h1>
+  <p class="lede">Cut straight out of your pastel guinea sheets and bunny sheets as transparent sprites, then placed into game scenes. The last boards are the earlier hand-built 2D attempt, for comparison.</p>
+  <canvas id="library" width="1200" height="720"></canvas>
+  <canvas id="shop" width="1200" height="720"></canvas>
+  <canvas id="meadow" width="1200" height="720"></canvas>
+  <canvas id="ui" width="1200" height="620"></canvas>
+  <canvas id="bunnies" width="1200" height="700"></canvas>
   <canvas id="sheet" width="1200" height="860"></canvas>
   <canvas id="scene" width="1200" height="720"></canvas>
   <canvas id="poses" width="1200" height="600"></canvas>
@@ -26,7 +31,9 @@
 </main>
 <script type="module">
 import { BOARDS } from "./pastel-boards.js";
-await document.fonts.ready;
+import { BOARDS as SB, load } from "./sprite-boards.js";
+await document.fonts.ready; await load();
+for (const id of ["library", "shop", "meadow", "ui", "bunnies"]) { const c = document.getElementById(id); SB[id](c.getContext("2d"), c.width, c.height); }
 for (const id of ["sheet", "scene", "poses", "faces", "host", "items"]) { const c = document.getElementById(id); BOARDS[id](c.getContext("2d"), c.width, c.height); }
 window.__done = true;
 </script>
