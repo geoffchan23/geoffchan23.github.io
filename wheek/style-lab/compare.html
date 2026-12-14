@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wheek World: style directions</title>
+<style>
+@font-face { font-family: "Bagel Fat One"; src: url("../fonts/BagelFatOne.woff2") format("woff2"); }
+@font-face { font-family: "Nunito"; src: url("../fonts/Nunito.woff2") format("woff2"); font-weight: 200 1000; }
+:root { --ink: #2b1640; --soft: #6b5a85; }
+body { margin: 0; font-family: Nunito, system-ui, sans-serif; color: var(--ink); background: #f6f0ff; }
+header { padding: 22px 20px 6px; text-align: center; }
+h1 { font-family: "Bagel Fat One"; font-weight: 400; margin: 0; font-size: 30px; }
+header p { color: var(--soft); margin: 6px auto 0; max-width: 760px; }
+table { border-collapse: separate; border-spacing: 8px; margin: 0 auto; }
+th { font-weight: 900; font-size: 13px; color: var(--soft); }
+th.row { text-align: left; width: 150px; vertical-align: middle; }
+th.row b { display: block; font-family: "Bagel Fat One"; font-weight: 400; font-size: 22px; color: var(--ink); }
+td { background: #fff; border: 3px solid var(--ink); border-radius: 16px; width: 172px; height: 150px; text-align: center; vertical-align: middle; padding: 4px; }
+td svg, td canvas { display: block; margin: 0 auto; max-width: 168px; max-height: 146px; }
+td canvas { image-rendering: pixelated; }
+tr.ref td { background: #f2edf9; }
+</style>
+</head>
+<body>
+<header><h1>Wheek World: style directions</h1><p>Every row draws the same five guineas from the same genes. Rows differ by pose (front, side, sitting up) and by how they're painted. Pick the rows you like and we can mix them, e.g. "sitting-up pose, cartoon lines, vinyl shine".</p></header>
+<table id="t"></table>
+<script src="sprites2.js"></script>
+<script src="styles.js"></script>
+<script src="../js/core.js"></script>
+<script src="../js/art-legacy.js"></script>
+<script src="../js/outfits2.js"></script>
+<script src="../js/guinea.js"></script>
+<script>
+const GS = [
+  [{ c: "ginger", c2: "white", p: "patches", h: "smooth", e: "dark" }, "Ginger & white"],
+  [{ c: "black", c2: "white", p: "dutch", h: "smooth", e: "dark" }, "Black Dutch"],
+  [{ c: "lilac", c2: "choc", p: "himi", h: "teddy", e: "ruby" }, "Himalayan Teddy"],
+  [{ c: "cream", c2: "ginger", p: "patches", h: "aby", e: "blue" }, "Cream Abyssinian"],
+  [{ c: "ginger", c2: "white", p: "solid", h: "lion", e: "dark", m: "golden" }, "Golden Lionhead"],
+];
+const ROWS = [
+  ["Now", "Current game art", (g) => guineaSVG({ id: "x" + JSON.stringify(g), genes: g }, { size: 150 }), "ref"],
+  ["Last try", "Front chibi, painted", (g, i) => S2.guinea(g, { size: 168, seed: 11 + i }), "ref"],
+  ["A", "Side view · painted", (g, i) => WS.render("profile", g, "painted", { size: 168, seed: 11 + i })],
+  ["B", "Sitting up · painted", (g, i) => WS.render("upright", g, "painted", { size: 128, seed: 11 + i })],
+  ["C", "Side view · bold cartoon", (g, i) => WS.render("profile", g, "cel", { size: 168, seed: 11 + i })],
+  ["D", "Sitting up · bold cartoon", (g, i) => WS.render("upright", g, "cel", { size: 128, seed: 11 + i })],
+  ["E", "Side view · storybook", (g, i) => WS.render("profile", g, "water", { size: 168, seed: 11 + i })],
+  ["F", "Sitting up · storybook", (g, i) => WS.render("upright", g, "water", { size: 128, seed: 11 + i })],
+  ["G", "Side view · vinyl toy", (g, i) => WS.render("profile", g, "vinyl", { size: 168, seed: 11 + i })],
+  ["H", "Sitting up · vinyl toy", (g, i) => WS.render("upright", g, "vinyl", { size: 128, seed: 11 + i })],
+  ["I", "Side view · pixel art", (g, i) => pixel(WS.render("profile", g, "cel", { size: 168, seed: 11 + i }), 64, 168)],
+  ["J", "Sitting up · pixel art", (g, i) => pixel(WS.render("upright", g, "cel", { size: 128, seed: 11 + i }), 44, 128)],
+];
+/* pixel art: draw the cartoon sprite tiny, then scale it up with hard pixels */
+let pend = 0;
+function pixel(svg, w, outW) {
+  const id = "px" + (pend++);
+  const m = svg.match(/viewBox="([\d. -]+)"/)[1].split(" ").map(Number), h = Math.round(w * m[3] / m[2]);
+  const blob = new Blob([svg.replace("<svg ", `<svg width="${w}" height="${h}" `).replace(/ width="\d+" height="\d+"(?=[^>]*xmlns)/, "")], { type: "image/svg+xml" });
+  const img = new Image(); img.onload = () => { const cv = document.getElementById(id); const x = cv.getContext("2d"); x.imageSmoothingEnabled = true; x.drawImage(img, 0, 0, w, h); const d = x.getImageData(0, 0, w, h); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0; x.putImageData(d, 0, 0); window.pixDone = (window.pixDone || 0) + 1; };
+  img.src = URL.createObjectURL(blob);
+  return `<canvas id="${id}" width="${w}" height="${h}" style="width:${outW}px;height:${Math.round(outW * h / w)}px"></canvas>`;
+}
+document.getElementById("t").innerHTML = `<tr><th></th>${GS.map(g => `<th>${g[1]}</th>`).join("")}</tr>` +
+  ROWS.map(([k, n, fn, cls]) => `<tr class="${cls || ""}"><th class="row"><b>${k}</b>${n}</th>${GS.map(([g], i) => { let h; try { h = fn(g, i); } catch (e) { h = "<small>" + e.message + "</small>"; } return `<td>${h}</td>`; }).join("")}</tr>`).join("");
+</script>
+</body>
+</html>
