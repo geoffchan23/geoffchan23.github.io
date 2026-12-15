@@ -52,9 +52,9 @@ function rough(g, amount) { // erase speckles from whatever is on this layer
 
 // ---------- drawing kit bound to one character canvas ----------
 // Coordinates are in "body units": the body is about 1 wide, origin at the bottom centre, y grows downwards.
-function kit(S, ox, oy) {
+function kit(S, ox, oy, W0, H0) {
   const mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.setTransform(S, 0, 0, S, ox, oy); g.lineCap = "round"; g.lineJoin = "round"; return g; };
-  const W = Math.ceil(S * 1.9), H = Math.ceil(S * 2.05);
+  const W = W0 || Math.ceil(S * 1.9), H = H0 || Math.ceil(S * 2.05);
   const fill = mk(), ink = mk(), px = 1 / S;
   const K = {
     S, px, fill, ink, W, H,
@@ -352,3 +352,6 @@ export const ITEM = {
   dot(K, x, y, s, col = "#f0dcd6") { K.line(ellipse(x, y, s * 0.12, s * 0.12, 0, 12), { closed: true, w: 0.8, col }); },
 };
 export function item(g, kind, x, y, S, ...a) { const { K, done } = itemKit(g, S, x, y); ITEM[kind](K, 0, -0.1, 1, ...a); done(); }
+
+export { kit, spline, ellipse, arcPts, xf, mirror, wobble, TAU };
+export const setSeed = (v) => { seed = v; };
