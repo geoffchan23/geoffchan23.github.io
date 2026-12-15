@@ -16,15 +16,17 @@
 <body>
 <main>
   <h1>Wardrobe and turnaround</h1>
-  <p class="lede">Costumes layered onto your own drawings, then a full turnaround of a guinea and a bunny drawn in the same style.</p>
+  <p class="lede">Costumes layered onto your own drawings, then 8-angle turnarounds: first from Figma AI, then the simple drawn model.</p>
+  <canvas id="aiturn" width="1200" height="980"></canvas>
   <canvas id="turn" width="1200" height="1060"></canvas>
   <canvas id="c-g-butter" width="1200" height="820"></canvas>
   <canvas id="c-g-tongue" width="1200" height="820"></canvas>
   <canvas id="c-b-carrot-bunny" width="1200" height="820"></canvas>
 </main>
 <script type="module">
-import { load, costumeBoard, turnBoard } from "./wardrobe-boards.js";
-await document.fonts.ready; await load();
+import { load, loadAI, aiReady, aiTurnBoard, costumeBoard, turnBoard } from "./wardrobe-boards.js";
+await document.fonts.ready; await load(); await loadAI();
+{ const c = document.getElementById("aiturn"); if (aiReady()) aiTurnBoard(c.getContext("2d"), c.width, c.height); else c.remove(); }
 const T = { "g-butter": "Butter in costume", "g-tongue": "Pip in costume", "b-carrot-bunny": "The host bunny in costume" };
 { const c = document.getElementById("turn"); turnBoard(c.getContext("2d"), c.width, c.height, [["butter", null, "Butter"], ["butter", "wizard", "Butter · wizard"], ["host", null, "Host bunny"], ["host", "royal", "Host bunny · royal"], ["biscuit", "winter", "Biscuit · snow day"]]); }
 for (const [b, t] of Object.entries(T)) { const c = document.getElementById("c-" + b); costumeBoard(c.getContext("2d"), c.width, c.height, b, t); }
