@@ -16,7 +16,7 @@
 
   /* ---------- art ---------- */
   const ART = {
-    backdrop: `<svg class="pk-bd" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    backdrop: `<svg class="pk-bd" data-art="bd.park" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <path d="M0 45 Q12 39 26 43 T52 41 T78 40 T100 42 V100 H0Z" fill="#b6eb8c" stroke="${INK}" stroke-width="3" ${NS}/>
       <path d="M-4 50 Q3 34 15 28.5 Q22 26 28 30 Q38 38 50 50 Z" fill="#8fdc5e" stroke="${INK}" stroke-width="3.5" ${NS}/>
       <path d="M10 33 Q16 29.5 22 31" fill="none" stroke="#c8f5a6" stroke-width="5" stroke-linecap="round" ${NS}/>
@@ -31,54 +31,54 @@
       <ellipse cx="6" cy="64.5" rx="2.2" ry=".9" fill="#57b33a" stroke="${INK}" stroke-width="2" ${NS}/>
       ${[[8, 56], [30, 54], [70, 62], [92, 60], [40, 80], [88, 70], [6, 80], [74, 96], [26, 95], [96, 86]].map(([x, y]) => `<path d="M${x - 1.2} ${y} l.6 -1.6 l.6 1.6 l.6 -2 l.6 2" fill="none" stroke="#3f9a2a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" ${NS}/>`).join("")}
     </svg>`,
-    tree: (c1, c2) => `<svg viewBox="0 0 60 80" aria-hidden="true"><path d="M26 78 L27 46 Q22 40 18 38 M30 50 Q36 42 40 40 M27 78 L33 78 L32 46" fill="#9a6235" ${S}/>
+    tree: (c1, c2) => artSwap("park.tree", `<svg viewBox="0 0 60 80" aria-hidden="true"><path d="M26 78 L27 46 Q22 40 18 38 M30 50 Q36 42 40 40 M27 78 L33 78 L32 46" fill="#9a6235" ${S}/>
       <path d="M24 78 h12" ${S}/><g fill="${c1}" ${S}><circle cx="18" cy="32" r="14"/><circle cx="42" cy="30" r="14"/><circle cx="30" cy="18" r="16"/><circle cx="30" cy="36" r="13"/></g>
       <g fill="${c2}"><circle cx="24" cy="14" r="5"/><circle cx="14" cy="28" r="4"/><circle cx="40" cy="24" r="4"/></g>
-      <g fill="#ff5f7a" stroke="${INK}" stroke-width="1.5"><circle cx="20" cy="36" r="2.4"/><circle cx="38" cy="38" r="2.4"/><circle cx="33" cy="22" r="2.4"/></g></svg>`,
-    sun: `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="pk-rays" stroke="#ffb703" stroke-width="7" stroke-linecap="round">${Array.from({ length: 10 }, (_, i) => `<path d="M50 6 V18" transform="rotate(${i * 36} 50 50)"/>`).join("")}</g>
+      <g fill="#ff5f7a" stroke="${INK}" stroke-width="1.5"><circle cx="20" cy="36" r="2.4"/><circle cx="38" cy="38" r="2.4"/><circle cx="33" cy="22" r="2.4"/></g></svg>`),
+    sun: artSwap("park.sun", `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="pk-rays" stroke="#ffb703" stroke-width="7" stroke-linecap="round">${Array.from({ length: 10 }, (_, i) => `<path d="M50 6 V18" transform="rotate(${i * 36} 50 50)"/>`).join("")}</g>
       <circle cx="50" cy="50" r="26" fill="#ffd84d" stroke="${INK}" stroke-width="4"/><circle cx="41" cy="47" r="3" fill="${INK}"/><circle cx="59" cy="47" r="3" fill="${INK}"/>
-      <path d="M42 57 q8 7 16 0" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="36" cy="56" rx="4" ry="2.5" fill="#ff8fc7"/><ellipse cx="64" cy="56" rx="4" ry="2.5" fill="#ff8fc7"/></svg>`,
-    cloud: `<svg viewBox="0 0 100 50" aria-hidden="true"><path d="M14 44 Q2 44 4 34 Q6 24 18 26 Q20 10 38 12 Q48 2 62 10 Q80 6 82 22 Q98 22 96 34 Q94 44 82 44Z" fill="#fff" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/></svg>`,
-    bird: `<svg viewBox="0 0 40 20" aria-hidden="true"><path class="pk-wing" d="M2 6 Q11 -2 20 10 Q29 -2 38 6" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-    butterfly: c => `<svg viewBox="0 0 40 32" aria-hidden="true"><g class="pk-bw"><path d="M20 16 Q8 0 3 8 Q0 16 20 18 Q4 22 8 28 Q14 32 20 18Z" fill="${c}" ${S} stroke-width="2.5"/><path d="M20 16 Q32 0 37 8 Q40 16 20 18 Q36 22 32 28 Q26 32 20 18Z" fill="${c}" ${S} stroke-width="2.5"/></g><path d="M20 10 V24" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M20 10 q-3 -5 -5 -6 M20 10 q3 -5 5 -6" fill="none" stroke="${INK}" stroke-width="1.5"/></svg>`,
-    duck: `<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M8 26 Q6 40 30 40 Q52 40 52 28 Q52 20 40 22 Q42 10 34 6 Q24 2 22 14 Q22 20 26 24 Q14 18 8 26Z" fill="#fff" ${S}/>
-      <path d="M22 13 Q14 12 12 16 Q16 19 23 17Z" fill="#ff9f43" ${S} stroke-width="2.5"/><circle cx="28" cy="11" r="2.4" fill="${INK}"/><path d="M32 30 q8 -6 14 0" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/></svg>`,
-    swings: `<svg viewBox="0 0 100 80" aria-hidden="true"><g ${S} stroke-width="3.5"><path d="M6 80 L16 4 L26 80" fill="none" stroke="#ff5f7a" stroke-width="6"/><path d="M74 80 L84 4 L94 80" fill="none" stroke="#ff5f7a" stroke-width="6"/></g>
+      <path d="M42 57 q8 7 16 0" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="36" cy="56" rx="4" ry="2.5" fill="#ff8fc7"/><ellipse cx="64" cy="56" rx="4" ry="2.5" fill="#ff8fc7"/></svg>`),
+    cloud: artSwap("park.cloud", `<svg viewBox="0 0 100 50" aria-hidden="true"><path d="M14 44 Q2 44 4 34 Q6 24 18 26 Q20 10 38 12 Q48 2 62 10 Q80 6 82 22 Q98 22 96 34 Q94 44 82 44Z" fill="#fff" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/></svg>`),
+    bird: artSwap("park.bird", `<svg viewBox="0 0 40 20" aria-hidden="true"><path class="pk-wing" d="M2 6 Q11 -2 20 10 Q29 -2 38 6" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`),
+    butterfly: c => artSwap("park.butterfly", `<svg viewBox="0 0 40 32" aria-hidden="true"><g class="pk-bw"><path d="M20 16 Q8 0 3 8 Q0 16 20 18 Q4 22 8 28 Q14 32 20 18Z" fill="${c}" ${S} stroke-width="2.5"/><path d="M20 16 Q32 0 37 8 Q40 16 20 18 Q36 22 32 28 Q26 32 20 18Z" fill="${c}" ${S} stroke-width="2.5"/></g><path d="M20 10 V24" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M20 10 q-3 -5 -5 -6 M20 10 q3 -5 5 -6" fill="none" stroke="${INK}" stroke-width="1.5"/></svg>`),
+    duck: artSwap("park.duck", `<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M8 26 Q6 40 30 40 Q52 40 52 28 Q52 20 40 22 Q42 10 34 6 Q24 2 22 14 Q22 20 26 24 Q14 18 8 26Z" fill="#fff" ${S}/>
+      <path d="M22 13 Q14 12 12 16 Q16 19 23 17Z" fill="#ff9f43" ${S} stroke-width="2.5"/><circle cx="28" cy="11" r="2.4" fill="${INK}"/><path d="M32 30 q8 -6 14 0" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/></svg>`),
+    swings: artSwap("park.swings", `<svg viewBox="0 0 100 80" aria-hidden="true"><g ${S} stroke-width="3.5"><path d="M6 80 L16 4 L26 80" fill="none" stroke="#ff5f7a" stroke-width="6"/><path d="M74 80 L84 4 L94 80" fill="none" stroke="#ff5f7a" stroke-width="6"/></g>
       <path d="M6 80 L16 4 L26 80 M74 80 L84 4 L94 80" fill="none" stroke="${INK}" stroke-width="1.5" opacity=".35"/>
-      <rect x="10" y="1.5" width="80" height="7" rx="3.5" fill="#5fd3ff" ${S}/><circle cx="30" cy="5" r="2" fill="${INK}"/><circle cx="70" cy="5" r="2" fill="${INK}"/></svg>`,
+      <rect x="10" y="1.5" width="80" height="7" rx="3.5" fill="#5fd3ff" ${S}/><circle cx="30" cy="5" r="2" fill="${INK}"/><circle cx="70" cy="5" r="2" fill="${INK}"/></svg>`),
     seat: `<svg class="pk-seatart" viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 0 V92 M32 0 V92" stroke="#6b4a1f" stroke-width="2.5" ${NS}/><rect x="3" y="90" width="34" height="8" rx="3" fill="#ffd84d" stroke="${INK}" stroke-width="3" ${NS}/></svg>`,
-    slide: `<svg viewBox="0 0 100 90" aria-hidden="true"><g ${S}><path d="M80 90 L80 20 M94 90 L94 20" stroke="#8a96a3" stroke-width="5" fill="none"/>
+    slide: artSwap("park.slide", `<svg viewBox="0 0 100 90" aria-hidden="true"><g ${S}><path d="M80 90 L80 20 M94 90 L94 20" stroke="#8a96a3" stroke-width="5" fill="none"/>
       <path d="M80 34 H94 M80 48 H94 M80 62 H94 M80 76 H94" stroke="#8a96a3" stroke-width="4"/></g>
       <path d="M80 90 L80 20 M94 90 L94 20 M80 34 H94 M80 48 H94 M80 62 H94 M80 76 H94" stroke="${INK}" stroke-width="1.5" opacity=".4"/>
       <path d="M64 18 H96 V24 H64Z" fill="#c7b3ff" ${S}/><path d="M66 18 C50 24 40 70 8 76 L2 86 L12 88 C44 82 58 36 74 24Z" fill="#ffd84d" ${S}/>
       <path d="M64 26 C52 34 42 70 12 80" fill="none" stroke="#fff3a8" stroke-width="4" stroke-linecap="round"/>
       <path d="M68 24 L68 90 M60 52 V90" stroke="${INK}" stroke-width="3"/><path d="M60 52 L68 40" stroke="${INK}" stroke-width="3"/>
-      <path d="M64 6 V18 M96 6 V18 M64 8 H96" stroke="#ff5f7a" stroke-width="4" stroke-linecap="round"/></svg>`,
-    flowers: `<svg viewBox="0 0 100 50" aria-hidden="true"><ellipse cx="50" cy="42" rx="48" ry="8" fill="#9a6235" ${S}/>
+      <path d="M64 6 V18 M96 6 V18 M64 8 H96" stroke="#ff5f7a" stroke-width="4" stroke-linecap="round"/></svg>`),
+    flowers: artSwap("park.flowers", `<svg viewBox="0 0 100 50" aria-hidden="true"><ellipse cx="50" cy="42" rx="48" ry="8" fill="#9a6235" ${S}/>
       ${[[12, 30, "#ff8fc7"], [26, 22, "#ffd84d"], [40, 28, "#c7b3ff"], [54, 18, "#ff5f7a"], [68, 26, "#5fd3ff"], [82, 22, "#ff9f43"], [92, 32, "#ff8fc7"]].map(([x, y, c], i) => `<path d="M${x} 42 V${y + 4}" stroke="#3f9a2a" stroke-width="3"/><path d="M${x} ${y + 14} q${i % 2 ? 6 : -6} -2 ${i % 2 ? 8 : -8} -7" fill="#7be04a" stroke="${INK}" stroke-width="2"/>
-        <g class="pk-fl" style="transform-origin:${x}px ${y}px;animation-delay:${-i * .37}s">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="${x}" cy="${y - 5}" rx="3.6" ry="5.6" transform="rotate(${a} ${x} ${y})" fill="${c}" stroke="${INK}" stroke-width="2"/>`).join("")}<circle cx="${x}" cy="${y}" r="3.2" fill="#fff3a8" stroke="${INK}" stroke-width="1.8"/></g>`).join("")}</svg>`,
-    cart: `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M70 30 L86 4" stroke="${INK}" stroke-width="3"/>
+        <g class="pk-fl" style="transform-origin:${x}px ${y}px;animation-delay:${-i * .37}s">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="${x}" cy="${y - 5}" rx="3.6" ry="5.6" transform="rotate(${a} ${x} ${y})" fill="${c}" stroke="${INK}" stroke-width="2"/>`).join("")}<circle cx="${x}" cy="${y}" r="3.2" fill="#fff3a8" stroke="${INK}" stroke-width="1.8"/></g>`).join("")}</svg>`),
+    cart: artSwap("park.cart", `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M70 30 L86 4" stroke="${INK}" stroke-width="3"/>
       <path d="M58 6 Q86 -6 98 10 Z" fill="#ff8fc7" ${S}/><path d="M66 3 L72 10 M80 1 L84 9 M90 3 L92 9" stroke="#fff" stroke-width="3"/>
       <path d="M14 34 Q50 14 86 34Z" fill="#fff" ${S}/><path d="M14 34 Q50 14 86 34" fill="none" stroke="#ff5f7a" stroke-width="5" stroke-dasharray="8 8"/>
       <path d="M18 34 V40 M82 34 V40" stroke="${INK}" stroke-width="3"/>
       <g ${S} stroke-width="2.5"><path d="M30 34 L34 22 L38 34Z" fill="#e8b46a"/><circle cx="34" cy="21" r="5" fill="#ffd1ec"/><path d="M46 34 L50 20 L54 34Z" fill="#e8b46a"/><circle cx="50" cy="19" r="5" fill="#fff6d8"/><path d="M62 34 L66 22 L70 34Z" fill="#e8b46a"/><circle cx="66" cy="21" r="5" fill="#c8f5a6"/></g>
       <rect x="10" y="40" width="80" height="38" rx="8" fill="#5fd3ff" ${S}/><rect x="18" y="47" width="64" height="20" rx="5" fill="#fffdf8" ${S}/>
       <text x="50" y="62" text-anchor="middle" font-size="13" font-family="Bagel Fat One, Arial Rounded MT Bold, sans-serif" fill="#ff5f7a">ICE CREAM</text>
-      <circle cx="26" cy="86" r="10" fill="#fffdf8" ${S}/><circle cx="26" cy="86" r="3" fill="${INK}"/><circle cx="76" cy="86" r="10" fill="#fffdf8" ${S}/><circle cx="76" cy="86" r="3" fill="${INK}"/></svg>`,
-    stand: `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="pk-bals">
+      <circle cx="26" cy="86" r="10" fill="#fffdf8" ${S}/><circle cx="26" cy="86" r="3" fill="${INK}"/><circle cx="76" cy="86" r="10" fill="#fffdf8" ${S}/><circle cx="76" cy="86" r="3" fill="${INK}"/></svg>`),
+    stand: artSwap("park.stand", `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="pk-bals">
       <path d="M50 64 Q40 50 30 30 M50 64 Q52 44 52 20 M50 64 Q60 50 72 32" fill="none" stroke="${INK}" stroke-width="2"/>
       <ellipse cx="30" cy="22" rx="12" ry="14" fill="#ff5f7a" ${S}/><ellipse cx="72" cy="24" rx="12" ry="14" fill="#5fd3ff" ${S}/><ellipse cx="52" cy="12" rx="12" ry="14" fill="#ffd84d" ${S}/>
       <path d="M25 15 q2 -4 6 -4 M47 5 q2 -4 6 -4 M67 17 q2 -4 6 -4" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></g>
       <rect x="16" y="64" width="68" height="34" rx="6" fill="#ffd84d" ${S}/><rect x="16" y="64" width="68" height="9" rx="4" fill="#ff9f43" ${S}/>
-      <g transform="translate(36 78) scale(.28)">${[[-30, 20, "#ff8fc7"], [0, 6, "#ffd84d"], [30, 20, "#c7b3ff"]].map(([x, y, c]) => `<g transform="translate(${x + 50} ${y})">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-8" rx="7" ry="10" transform="rotate(${a})" fill="${c}" stroke="${INK}" stroke-width="5"/>`).join("")}<circle r="6" fill="#fff3a8" stroke="${INK}" stroke-width="4"/></g>`).join("")}</g></svg>`,
-    blanket: `<svg viewBox="0 0 100 50" aria-hidden="true"><defs><pattern id="pkchk" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff"/><rect width="8" height="8" fill="#ff5f7a"/><rect x="8" y="8" width="8" height="8" fill="#ff5f7a"/></pattern></defs>
+      <g transform="translate(36 78) scale(.28)">${[[-30, 20, "#ff8fc7"], [0, 6, "#ffd84d"], [30, 20, "#c7b3ff"]].map(([x, y, c]) => `<g transform="translate(${x + 50} ${y})">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-8" rx="7" ry="10" transform="rotate(${a})" fill="${c}" stroke="${INK}" stroke-width="5"/>`).join("")}<circle r="6" fill="#fff3a8" stroke="${INK}" stroke-width="4"/></g>`).join("")}</g></svg>`),
+    blanket: artSwap("park.blanket", `<svg viewBox="0 0 100 50" aria-hidden="true"><defs><pattern id="pkchk" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff"/><rect width="8" height="8" fill="#ff5f7a"/><rect x="8" y="8" width="8" height="8" fill="#ff5f7a"/></pattern></defs>
       <path d="M14 14 L86 14 L98 46 L2 46Z" fill="url(#pkchk)" ${S}/><path d="M64 20 Q64 6 76 6 Q88 6 88 20" fill="none" stroke="#9a6235" stroke-width="4"/>
-      <rect x="60" y="18" width="32" height="16" rx="4" fill="#e8b46a" ${S}/><path d="M60 24 H92" stroke="#c48a3c" stroke-width="2.5"/></svg>`,
-    ball: `<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="#d8f04a" ${S}/><path d="M5 9 Q15 15 5 22 M25 8 Q15 15 25 22" fill="none" stroke="#fff" stroke-width="2.5"/></svg>`,
-    acorn: `<svg viewBox="0 0 30 34" aria-hidden="true"><path d="M7 14 Q7 30 15 32 Q23 30 23 14Z" fill="#e8a64a" ${S} stroke-width="2.5"/><path d="M4 14 Q4 4 15 4 Q26 4 26 14Z" fill="#9a6235" ${S} stroke-width="2.5"/><path d="M15 4 V0" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M10 18 q0 6 3 9" stroke="#fff3c4" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`,
-    leaf: c => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 Q2 4 17 3 Q18 16 3 17Z" fill="${c}" stroke="${INK}" stroke-width="2"/><path d="M4 16 L13 7" stroke="${INK}" stroke-width="1.5"/></svg>`,
-    cone: (c, top) => `<svg viewBox="0 0 40 48" width="40" height="48" aria-hidden="true"><path d="M10 22 L20 46 L30 22Z" fill="#e8b46a" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M14 26 L24 38 M20 24 L27 32 M26 24 L17 36" stroke="#c48a3c" stroke-width="2"/><circle cx="20" cy="17" r="11" fill="${c}" stroke="${INK}" stroke-width="3"/>${top}</svg>`,
-    balloon: c => `<svg viewBox="0 0 40 80" aria-hidden="true"><path d="M20 44 Q14 58 22 66 Q28 74 20 80" fill="none" stroke="${INK}" stroke-width="2"/><ellipse cx="20" cy="22" rx="17" ry="20" fill="${c}" stroke="${INK}" stroke-width="3"/><path d="M17 42 L20 46 L23 42Z" fill="${c}" stroke="${INK}" stroke-width="2"/><path d="M10 14 q3 -7 10 -7" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+      <rect x="60" y="18" width="32" height="16" rx="4" fill="#e8b46a" ${S}/><path d="M60 24 H92" stroke="#c48a3c" stroke-width="2.5"/></svg>`),
+    ball: artSwap("park.ball", `<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="#d8f04a" ${S}/><path d="M5 9 Q15 15 5 22 M25 8 Q15 15 25 22" fill="none" stroke="#fff" stroke-width="2.5"/></svg>`),
+    acorn: artSwap("park.acorn", `<svg viewBox="0 0 30 34" aria-hidden="true"><path d="M7 14 Q7 30 15 32 Q23 30 23 14Z" fill="#e8a64a" ${S} stroke-width="2.5"/><path d="M4 14 Q4 4 15 4 Q26 4 26 14Z" fill="#9a6235" ${S} stroke-width="2.5"/><path d="M15 4 V0" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M10 18 q0 6 3 9" stroke="#fff3c4" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`),
+    leaf: c => artSwap("park.leaf", `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 Q2 4 17 3 Q18 16 3 17Z" fill="${c}" stroke="${INK}" stroke-width="2"/><path d="M4 16 L13 7" stroke="${INK}" stroke-width="1.5"/></svg>`),
+    cone: (c, top) => artSwap("park.cone", `<svg viewBox="0 0 40 48" width="40" height="48" aria-hidden="true"><path d="M10 22 L20 46 L30 22Z" fill="#e8b46a" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M14 26 L24 38 M20 24 L27 32 M26 24 L17 36" stroke="#c48a3c" stroke-width="2"/><circle cx="20" cy="17" r="11" fill="${c}" stroke="${INK}" stroke-width="3"/>${top}</svg>`),
+    balloon: c => artSwap("park.balloon", `<svg viewBox="0 0 40 80" aria-hidden="true"><path d="M20 44 Q14 58 22 66 Q28 74 20 80" fill="none" stroke="${INK}" stroke-width="2"/><ellipse cx="20" cy="22" rx="17" ry="20" fill="${c}" stroke="${INK}" stroke-width="3"/><path d="M17 42 L20 46 L23 42Z" fill="${c}" stroke="${INK}" stroke-width="2"/><path d="M10 14 q3 -7 10 -7" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>`),
   };
 
   const FLAVOURS = [

@@ -11,12 +11,12 @@
   const pick = a => a[(Math.random() * a.length) | 0];
 
   /* ---------- art ---------- */
-  const SUN = `<svg viewBox="-60 -60 120 120"><g class="rays">${Array.from({ length: 12 }, (_, i) => `<path d="M-6 -40L0 -56L6 -40Z" fill="#ffb21e" stroke="${INK}" stroke-width="3" stroke-linejoin="round" transform="rotate(${i * 30})"/>`).join("")}</g>
+  const SUN = artSwap("beach.sun", `<svg viewBox="-60 -60 120 120"><g class="rays">${Array.from({ length: 12 }, (_, i) => `<path d="M-6 -40L0 -56L6 -40Z" fill="#ffb21e" stroke="${INK}" stroke-width="3" stroke-linejoin="round" transform="rotate(${i * 30})"/>`).join("")}</g>
     <circle r="34" fill="#ffd84d" stroke="${INK}" stroke-width="4"/><circle cx="-12" cy="-4" r="4" fill="${INK}"/><circle cx="12" cy="-4" r="4" fill="${INK}"/>
-    <path d="M-13 9Q0 21 13 9" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="-20" cy="8" r="5" fill="#ff8fc7" opacity=".7"/><circle cx="20" cy="8" r="5" fill="#ff8fc7" opacity=".7"/></svg>`;
-  const CLOUD = `<svg viewBox="0 0 120 56"><path d="M18 50C2 50 2 30 18 30C16 14 40 8 48 20C54 4 82 4 86 22C102 16 116 30 106 42C114 50 106 54 100 50Z" fill="#fff" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></svg>`;
-  const GULL = `<svg viewBox="0 0 60 30"><g class="wing"><path d="M4 12Q16 0 30 14Q44 0 56 12" stroke="${INK}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><ellipse cx="30" cy="16" rx="7" ry="5" fill="#fff" stroke="${INK}" stroke-width="3"/><path d="M36 15L42 16L36 18Z" fill="#ff9f43"/></svg>`;
-  const LIGHTHOUSE = `<svg viewBox="0 0 80 200" preserveAspectRatio="xMidYMax meet">
+    <path d="M-13 9Q0 21 13 9" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="-20" cy="8" r="5" fill="#ff8fc7" opacity=".7"/><circle cx="20" cy="8" r="5" fill="#ff8fc7" opacity=".7"/></svg>`);
+  const CLOUD = artSwap("beach.cloud", `<svg viewBox="0 0 120 56"><path d="M18 50C2 50 2 30 18 30C16 14 40 8 48 20C54 4 82 4 86 22C102 16 116 30 106 42C114 50 106 54 100 50Z" fill="#fff" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></svg>`);
+  const GULL = artSwap("beach.gull", `<svg viewBox="0 0 60 30"><g class="wing"><path d="M4 12Q16 0 30 14Q44 0 56 12" stroke="${INK}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><ellipse cx="30" cy="16" rx="7" ry="5" fill="#fff" stroke="${INK}" stroke-width="3"/><path d="M36 15L42 16L36 18Z" fill="#ff9f43"/></svg>`);
+  const LIGHTHOUSE = artSwap("beach.lighthouse", `<svg viewBox="0 0 80 200" preserveAspectRatio="xMidYMax meet">
     <path d="M0 200C2 176 14 168 28 172C36 160 58 162 62 174C74 170 82 184 80 200Z" fill="#9a8fb0" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
     <path d="M24 176L30 60H52L58 176Z" fill="#fffdf8" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
     <path d="M27.5 128L29 100H53L54.6 128Z M25.8 162L26.8 146H55.4L56.2 162Z M30 82L30.6 70H51.4L52 82Z" fill="#ff5a5f"/>
@@ -24,16 +24,16 @@
     <rect x="35" y="140" width="12" height="20" rx="6" fill="#5fd3ff" stroke="${INK}" stroke-width="3"/>
     <rect x="26" y="54" width="30" height="8" rx="3" fill="#3a2a52" stroke="${INK}" stroke-width="3"/>
     <rect x="31" y="34" width="20" height="20" fill="#ffe680" stroke="${INK}" stroke-width="4" class="lamp"/>
-    <path d="M27 34L41 18L55 34Z" fill="#ff5a5f" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><circle cx="41" cy="15" r="4" fill="${INK}"/></svg>`;
-  const BOAT = `<svg viewBox="0 0 70 60"><path d="M34 6L34 44L8 44Z" fill="#fffdf8" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path d="M38 12L38 44L58 44Z" fill="#ff8fc7" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path d="M4 46H66L58 56H12Z" fill="#ff9f43" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/></svg>`;
+    <path d="M27 34L41 18L55 34Z" fill="#ff5a5f" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><circle cx="41" cy="15" r="4" fill="${INK}"/></svg>`);
+  const BOAT = artSwap("beach.boat", `<svg viewBox="0 0 70 60"><path d="M34 6L34 44L8 44Z" fill="#fffdf8" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path d="M38 12L38 44L58 44Z" fill="#ff8fc7" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path d="M4 46H66L58 56H12Z" fill="#ff9f43" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/></svg>`);
   const scallop = (fill, stroke) => `<svg viewBox="0 0 400 24" preserveAspectRatio="none"><path d="M0 12${Array.from({ length: 16 }, (_, i) => ` Q${i * 25 + 12.5} 0 ${i * 25 + 25} 12`).join("")} L400 24 L0 24Z" fill="${fill}" ${stroke ? `stroke="${stroke}" stroke-width="3"` : ""}/></svg>`;
-  const UMBRELLA = `<svg viewBox="0 0 120 130"><path d="M58 30L66 128" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+  const UMBRELLA = artSwap("beach.umbrella", `<svg viewBox="0 0 120 130"><path d="M58 30L66 128" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
     <path d="M6 46Q56 -14 114 36Q100 30 88 40Q76 30 60 40Q46 32 34 44Q20 36 6 46Z" fill="#ff5a5f" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M60 40Q58 10 58 8Q80 12 88 40Q76 30 60 40Z M34 44Q36 14 58 8Q40 20 34 44Z" fill="#fffdf8" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="58" cy="7" r="5" fill="#ffd84d" stroke="${INK}" stroke-width="3"/></svg>`;
-  const TOWEL = `<svg viewBox="0 0 140 40" preserveAspectRatio="none"><path d="M8 6H132L138 34H2Z" fill="#5fd3ff" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M30 6L28 34M58 6L57 34M86 6L87 34M112 6L115 34" stroke="#fffdf8" stroke-width="8"/><path d="M8 6H132L138 34H2Z" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></svg>`;
-  const SURFBOARD = `<svg viewBox="0 0 40 140"><path d="M20 4C38 30 36 110 20 136C4 110 2 30 20 4Z" fill="#ff9f43" stroke="${INK}" stroke-width="4"/><path d="M20 10V130" stroke="#fffdf8" stroke-width="5"/><path d="M8 60H32M8 66H32" stroke="#ff5a5f" stroke-width="4"/></svg>`;
+    <path d="M60 40Q58 10 58 8Q80 12 88 40Q76 30 60 40Z M34 44Q36 14 58 8Q40 20 34 44Z" fill="#fffdf8" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="58" cy="7" r="5" fill="#ffd84d" stroke="${INK}" stroke-width="3"/></svg>`);
+  const TOWEL = artSwap("beach.towel", `<svg viewBox="0 0 140 40" preserveAspectRatio="none"><path d="M8 6H132L138 34H2Z" fill="#5fd3ff" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M30 6L28 34M58 6L57 34M86 6L87 34M112 6L115 34" stroke="#fffdf8" stroke-width="8"/><path d="M8 6H132L138 34H2Z" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></svg>`);
+  const SURFBOARD = artSwap("beach.surfboard", `<svg viewBox="0 0 40 140"><path d="M20 4C38 30 36 110 20 136C4 110 2 30 20 4Z" fill="#ff9f43" stroke="${INK}" stroke-width="4"/><path d="M20 10V130" stroke="#fffdf8" stroke-width="5"/><path d="M8 60H32M8 66H32" stroke="#ff5a5f" stroke-width="4"/></svg>`);
   const BOARD_FLAT = `<svg viewBox="0 0 140 30"><path d="M4 15C30 2 110 2 136 15C110 28 30 28 4 15Z" fill="#ff9f43" stroke="${INK}" stroke-width="4"/><path d="M10 15H130" stroke="#fffdf8" stroke-width="4"/><path d="M60 6V24M66 6V24" stroke="#ff5a5f" stroke-width="4"/></svg>`;
-  const STAND = `<svg viewBox="0 0 150 150">
+  const STAND = artSwap("beach.stand", `<svg viewBox="0 0 150 150">
     <path d="M14 60V146M136 60V146" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>
     <path d="M6 64Q75 30 144 64V72H6Z" fill="#ffd84d" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
     <path d="M6 72Q16 86 30 72Q44 86 58 72Q72 86 86 72Q100 86 114 72Q128 86 144 72" fill="#ffd84d" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
@@ -44,31 +44,31 @@
     <text x="75" y="122" text-anchor="middle" font-family="Bagel Fat One, Arial Rounded MT Bold, sans-serif" font-size="14" fill="${INK}">LEMONADE</text>
     <path d="M24 102V84Q24 78 30 78H44Q50 78 50 84V102Z" fill="#fff59a" stroke="${INK}" stroke-width="3.5" opacity=".95"/><path d="M50 86Q58 88 50 96" stroke="${INK}" stroke-width="3" fill="none"/>
     <circle cx="70" cy="94" r="8" fill="#ffe14d" stroke="${INK}" stroke-width="3"/><circle cx="86" cy="96" r="6" fill="#ffe14d" stroke="${INK}" stroke-width="3"/>
-    <path d="M100 102L108 80L124 80L132 102Z" fill="#ff7a7a" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M104 100L110 84H122L128 100Z" fill="#7be04a"/><circle cx="112" cy="94" r="2" fill="${INK}"/><circle cx="119" cy="90" r="2" fill="${INK}"/></svg>`;
-  const BUCKET = `<svg viewBox="0 0 90 80"><path d="M50 8L74 40" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M68 34L84 52L74 60L62 42Z" fill="#7be04a" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M10 30H52L46 76H16Z" fill="#5fd3ff" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M10 30Q31 4 52 30" stroke="${INK}" stroke-width="3.5" fill="none"/><path d="M12 42H50" stroke="#fffdf8" stroke-width="5"/></svg>`;
-  const MOUND = `<svg viewBox="0 0 120 50"><path d="M4 48C14 20 40 8 60 8S106 20 116 48Z" fill="#f2cf86" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><circle cx="40" cy="30" r="2.5" fill="#d9ad5c"/><circle cx="70" cy="22" r="2.5" fill="#d9ad5c"/><circle cx="86" cy="36" r="2.5" fill="#d9ad5c"/></svg>`;
+    <path d="M100 102L108 80L124 80L132 102Z" fill="#ff7a7a" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M104 100L110 84H122L128 100Z" fill="#7be04a"/><circle cx="112" cy="94" r="2" fill="${INK}"/><circle cx="119" cy="90" r="2" fill="${INK}"/></svg>`);
+  const BUCKET = artSwap("beach.bucket", `<svg viewBox="0 0 90 80"><path d="M50 8L74 40" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M68 34L84 52L74 60L62 42Z" fill="#7be04a" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M10 30H52L46 76H16Z" fill="#5fd3ff" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M10 30Q31 4 52 30" stroke="${INK}" stroke-width="3.5" fill="none"/><path d="M12 42H50" stroke="#fffdf8" stroke-width="5"/></svg>`);
+  const MOUND = artSwap("beach.mound", `<svg viewBox="0 0 120 50"><path d="M4 48C14 20 40 8 60 8S106 20 116 48Z" fill="#f2cf86" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><circle cx="40" cy="30" r="2.5" fill="#d9ad5c"/><circle cx="70" cy="22" r="2.5" fill="#d9ad5c"/><circle cx="86" cy="36" r="2.5" fill="#d9ad5c"/></svg>`);
   const CURL = `<svg viewBox="0 0 200 90"><path d="M0 90C40 88 70 80 96 56C118 34 140 10 168 10C190 10 200 28 190 42C182 52 168 48 166 40C164 32 150 30 144 44C136 62 156 82 200 90Z" fill="#a6ecff" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M150 14C168 6 196 14 192 36C186 28 176 30 170 38C164 26 158 18 150 14Z" fill="#fff" stroke="${INK}" stroke-width="3"/><path d="M20 84Q60 76 88 58M110 40Q124 26 140 20" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`;
   const BURY = `<svg viewBox="0 0 140 46"><path d="M2 44C10 30 24 26 34 24C44 10 96 10 106 24C116 26 130 30 138 44Z" fill="#f2cf86" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><circle cx="46" cy="30" r="2.5" fill="#d9ad5c"/><circle cx="78" cy="22" r="2.5" fill="#d9ad5c"/><circle cx="98" cy="34" r="2.5" fill="#d9ad5c"/><path d="M56 18Q70 12 84 18" stroke="#fff3cf" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
-  const RING = `<svg viewBox="0 0 100 60"><ellipse cx="50" cy="30" rx="46" ry="25" fill="#ff8fc7" stroke="${INK}" stroke-width="4"/><ellipse cx="50" cy="28" rx="22" ry="10" fill="#c58a3c" stroke="${INK}" stroke-width="3.5"/>
-    <path d="M14 18Q10 30 16 42M86 18Q90 30 84 42M50 5V3M50 55V53" stroke="#fffdf8" stroke-width="9" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="30" rx="46" ry="25" fill="none" stroke="${INK}" stroke-width="4"/></svg>`;
+  const RING = artSwap("beach.ring", `<svg viewBox="0 0 100 60"><ellipse cx="50" cy="30" rx="46" ry="25" fill="#ff8fc7" stroke="${INK}" stroke-width="4"/><ellipse cx="50" cy="28" rx="22" ry="10" fill="#c58a3c" stroke="${INK}" stroke-width="3.5"/>
+    <path d="M14 18Q10 30 16 42M86 18Q90 30 84 42M50 5V3M50 55V53" stroke="#fffdf8" stroke-width="9" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="30" rx="46" ry="25" fill="none" stroke="${INK}" stroke-width="4"/></svg>`);
   const RING_FRONT = `<svg viewBox="0 0 100 40"><path d="M4 10C4 26 24 36 50 36S96 26 96 10C88 18 70 22 50 22S12 18 4 10Z" fill="#ff8fc7" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M14 20Q18 26 24 28M76 28Q82 26 86 20" stroke="#fffdf8" stroke-width="7" stroke-linecap="round" fill="none"/></svg>`;
-  const SUNSCREEN = `<svg viewBox="0 0 50 80"><rect x="18" y="2" width="14" height="12" rx="3" fill="#ff9f43" stroke="${INK}" stroke-width="3.5"/><path d="M8 18Q8 12 14 12H36Q42 12 42 18V72Q42 78 36 78H14Q8 78 8 72Z" fill="#fffdf8" stroke="${INK}" stroke-width="4"/>
-    <circle cx="25" cy="38" r="10" fill="#ffd84d" stroke="${INK}" stroke-width="3"/><text x="25" y="66" text-anchor="middle" font-family="Arial Rounded MT Bold, sans-serif" font-weight="900" font-size="11" fill="${INK}">SPF</text></svg>`;
-  const CRAB = `<svg viewBox="0 0 80 54"><g class="legs" stroke="${INK}" stroke-width="4" stroke-linecap="round" fill="none"><path d="M22 36L8 46M24 40L14 52M58 36L72 46M56 40L66 52"/></g>
+  const SUNSCREEN = artSwap("beach.sunscreen", `<svg viewBox="0 0 50 80"><rect x="18" y="2" width="14" height="12" rx="3" fill="#ff9f43" stroke="${INK}" stroke-width="3.5"/><path d="M8 18Q8 12 14 12H36Q42 12 42 18V72Q42 78 36 78H14Q8 78 8 72Z" fill="#fffdf8" stroke="${INK}" stroke-width="4"/>
+    <circle cx="25" cy="38" r="10" fill="#ffd84d" stroke="${INK}" stroke-width="3"/><text x="25" y="66" text-anchor="middle" font-family="Arial Rounded MT Bold, sans-serif" font-weight="900" font-size="11" fill="${INK}">SPF</text></svg>`);
+  const CRAB = artSwap("beach.crab", `<svg viewBox="0 0 80 54"><g class="legs" stroke="${INK}" stroke-width="4" stroke-linecap="round" fill="none"><path d="M22 36L8 46M24 40L14 52M58 36L72 46M56 40L66 52"/></g>
     <path d="M18 22L6 8M62 22L74 8" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><path d="M2 10Q4 0 12 4L8 10Z M78 10Q76 0 68 4L72 10Z" fill="#ff5a5f" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
     <ellipse cx="40" cy="32" rx="24" ry="15" fill="#ff5a5f" stroke="${INK}" stroke-width="4"/><path d="M32 18V10M48 18V10" stroke="${INK}" stroke-width="3.5"/><circle cx="32" cy="9" r="5" fill="#fff" stroke="${INK}" stroke-width="3"/><circle cx="48" cy="9" r="5" fill="#fff" stroke="${INK}" stroke-width="3"/><circle cx="33" cy="9" r="2" fill="${INK}"/><circle cx="49" cy="9" r="2" fill="${INK}"/>
-    <path d="M34 34Q40 39 46 34" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+    <path d="M34 34Q40 39 46 34" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`);
   const SHELLS = [
     `<svg viewBox="0 0 60 50"><path d="M30 46L6 22Q8 4 30 4Q52 4 54 22Z" fill="#ffb3d1" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M30 44V8M30 44L16 10M30 44L44 10M30 44L8 20M30 44L52 20" stroke="${INK}" stroke-width="2.5"/><rect x="22" y="42" width="16" height="6" rx="3" fill="#ffb3d1" stroke="${INK}" stroke-width="3"/></svg>`,
     `<svg viewBox="0 0 60 50"><path d="M6 36C6 14 30 4 46 12C58 18 56 34 46 38C38 42 28 38 28 30C28 24 36 22 38 28" fill="#ffd9a0" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><path d="M6 36Q20 46 40 42" stroke="${INK}" stroke-width="4" fill="#ffd9a0"/></svg>`,
     `<svg viewBox="0 0 60 50"><path d="M4 30L30 6L56 30L44 44H16Z" fill="#c7b3ff" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M16 26L30 14L44 26M22 36H38" stroke="${INK}" stroke-width="2.5" fill="none"/></svg>`,
   ];
-  const RARE = `<svg viewBox="0 0 120 120"><defs><linearGradient id="${C}-rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8fc7"/><stop offset=".35" stop-color="#ffd84d"/><stop offset=".7" stop-color="#7be04a"/><stop offset="1" stop-color="#5fd3ff"/></linearGradient></defs>
+  const RARE = artSwap("beach.rare", `<svg viewBox="0 0 120 120"><defs><linearGradient id="${C}-rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8fc7"/><stop offset=".35" stop-color="#ffd84d"/><stop offset=".7" stop-color="#7be04a"/><stop offset="1" stop-color="#5fd3ff"/></linearGradient></defs>
     <path d="M60 8C88 22 104 52 98 80C94 98 76 112 60 112C44 112 26 98 22 80C16 52 32 22 60 8Z" fill="url(#${C}-rg)" stroke="${INK}" stroke-width="5"/>
-    <path d="M60 14C52 40 50 80 60 108M60 14C70 40 76 80 74 106M60 14C46 40 40 80 46 106M60 14C80 44 90 74 86 98M60 14C40 44 30 74 34 98" stroke="${INK}" stroke-width="3" fill="none"/><circle cx="46" cy="34" r="7" fill="#fff" opacity=".8"/></svg>`;
+    <path d="M60 14C52 40 50 80 60 108M60 14C70 40 76 80 74 106M60 14C46 40 40 80 46 106M60 14C80 44 90 74 86 98M60 14C40 44 30 74 34 98" stroke="${INK}" stroke-width="3" fill="none"/><circle cx="46" cy="34" r="7" fill="#fff" opacity=".8"/></svg>`);
   const STAR = `<svg viewBox="0 0 20 20"><path d="M10 0L12.5 7.5L20 10L12.5 12.5L10 20L7.5 12.5L0 10L7.5 7.5Z" fill="#fff8b0" stroke="${INK}" stroke-width="1.5"/></svg>`;
-  const BALL = `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#fffdf8" stroke="${INK}" stroke-width="3.5"/><path d="M20 3A17 17 0 0 1 36 14L20 20Z" fill="#ff5a5f"/><path d="M36 26A17 17 0 0 1 20 37L20 20Z" fill="#5fd3ff"/><path d="M8 32A17 17 0 0 1 4 14L20 20Z" fill="#ffd84d"/><circle cx="20" cy="20" r="17" fill="none" stroke="${INK}" stroke-width="3.5"/><circle cx="20" cy="20" r="3" fill="${INK}"/></svg>`;
+  const BALL = artSwap("beach.ball", `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#fffdf8" stroke="${INK}" stroke-width="3.5"/><path d="M20 3A17 17 0 0 1 36 14L20 20Z" fill="#ff5a5f"/><path d="M36 26A17 17 0 0 1 20 37L20 20Z" fill="#5fd3ff"/><path d="M8 32A17 17 0 0 1 4 14L20 20Z" fill="#ffd84d"/><circle cx="20" cy="20" r="17" fill="none" stroke="${INK}" stroke-width="3.5"/><circle cx="20" cy="20" r="3" fill="${INK}"/></svg>`);
 
   function castleSVG(st, flag) {
     const S = "#f2cf86", D = "#d9ad5c", sw = `stroke="${INK}" stroke-width="4" stroke-linejoin="round"`;
@@ -79,7 +79,7 @@
     if (st >= 2) s += `<path d="M44 82V52H76V82Z" fill="${S}" ${sw}/><path d="M44 52V44H50V50H56V44H64V50H70V44H76V52Z" fill="${S}" ${sw}/><path d="M54 82V70Q60 62 66 70V82Z" fill="${INK}"/>`;
     if (st >= 3) s += `<path d="M18 92V64H36V92Z M84 92V64H102V92Z" fill="${S}" ${sw}/><path d="M18 64V58H23V62H31V58H36V64Z M84 64V58H89V62H97V58H102V64Z" fill="${S}" ${sw}/><circle cx="27" cy="76" r="3" fill="${D}"/><circle cx="93" cy="76" r="3" fill="${D}"/>`;
     if (st >= 4) s += `<path d="M50 44L60 26L70 44Z" fill="${S}" ${sw}/><path d="M17 58L27 44L37 58Z M83 58L93 44L103 58Z" fill="#ff8fc7" ${sw}/><circle cx="46" cy="96" r="4" fill="#ffb3d1" stroke="${INK}" stroke-width="2"/><circle cx="76" cy="98" r="3.5" fill="#c7b3ff" stroke="${INK}" stroke-width="2"/>`;
-    return s + `</svg>`;
+    return st >= 4 ? artSwap("beach.castle", s + `</svg>`) : s + `</svg>`;
   }
 
   const FINDS = [["🧦", "an old sock!", "It smells like... adventure."], ["🦆", "a rubber duck!", "Quack? I mean WHEEK!"], ["🥒", "a pickle?!", "Who buries a PICKLE?"], ["🗝️", "a tiny key!", "It opens... nothing. Cool."], ["🦴", "a dino bone!", "Okay it's a stick. Still cool."], ["🩴", "one flip-flop!", "Where's the other one?!"], ["🥄", "a spoon!", "For eating sand soup."], ["🧸", "a soggy teddy!", "He needs a bath. Like me."]];
@@ -253,7 +253,9 @@
       const hatId = (typeof ITEM !== "undefined" && ITEM.sunhat) ? "sunhat" : null;
       const hatPrice = hatId ? (ITEM.sunhat.price || 160) : 160;
       const npc = (seed, o) => api.randomGuineaSVG(seed, o);
-      el.innerHTML = `<style>${CSS}</style>
+      const painted = typeof BD_ART !== "undefined" && BD_ART.beach;
+      el.innerHTML = `<style>${CSS}${painted ? `.${C} .wv{display:none}` : ""}</style>
+        ${painted ? `<div class="abs" style="left:0;right:0;top:7.8%;bottom:0;background:url(art/ico/bd-beach.webp) 0 0/100% 100%;z-index:0;pointer-events:none"></div>` : ""}
         <div class="abs sun">${SUN}</div>
         <div class="abs cloud" style="top:13%">${CLOUD}</div><div class="abs cloud c2" style="top:16%">${CLOUD}</div>
         <div class="abs gull" style="top:15%">${GULL}</div><div class="abs gull g2" style="top:20%">${GULL}</div>

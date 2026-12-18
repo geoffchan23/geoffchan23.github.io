@@ -222,13 +222,13 @@
 `;
 
   /* ---------- art ---------- */
-  const tableSVG = (cloth) => `<svg viewBox="0 0 200 92" preserveAspectRatio="none" aria-hidden="true">
+  const tableSVG = (cloth) => artSwap("cafe.table" + ({"#5fd3ff": "b", "#c7b3ff": "l", "#ff8fc7": "p"}[cloth] || "p"), `<svg viewBox="0 0 200 92" preserveAspectRatio="none" aria-hidden="true">
     <path d="M92 30 L84 88 L116 88 L108 30Z" fill="#9c5a3a" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
     <path d="M70 88 Q100 80 130 88" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>
     <path d="M8 12 Q100 -4 192 12 L184 46 Q172 54 160 46 Q148 56 134 46 Q120 56 106 46 Q92 56 78 46 Q64 56 50 46 Q36 54 22 46 Q12 52 6 44Z" fill="${cloth}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
     <path d="M14 20 Q100 6 186 20" fill="none" stroke="#fff" stroke-width="4" opacity=".7" stroke-linecap="round"/>
-  </svg>`;
-  const DOME = `<svg viewBox="0 0 64 58" aria-hidden="true">
+  </svg>`);
+  const DOME = artSwap("cafe.dome", `<svg viewBox="0 0 64 58" aria-hidden="true">
     <ellipse cx="32" cy="53" rx="30" ry="4.5" fill="#dfe4ec" stroke="${INK}" stroke-width="3"/>
     <rect x="12" y="34" width="40" height="17" rx="4" fill="#ffb36b" stroke="${INK}" stroke-width="3"/>
     <path d="M12 38 Q18 44 22 38 Q27 44 32 38 Q37 44 42 38 Q47 44 52 38" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
@@ -238,8 +238,8 @@
     <path d="M4 52 Q4 4 32 4 Q60 4 60 52" fill="rgba(200,240,255,.35)" stroke="${INK}" stroke-width="3.5"/>
     <path d="M12 40 Q12 14 28 10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".9"/>
     <circle cx="32" cy="3" r="4" fill="#ffd84d" stroke="${INK}" stroke-width="3"/>
-  </svg>`;
-  const JUKE = `<svg viewBox="0 0 72 112" aria-hidden="true">
+  </svg>`);
+  const JUKE = artSwap("cafe.juke", `<svg viewBox="0 0 72 112" aria-hidden="true">
     <path d="M4 108 L4 40 Q4 4 36 4 Q68 4 68 40 L68 108Z" fill="#ff6fae" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
     <path d="M12 104 L12 42 Q12 12 36 12 Q60 12 60 42 L60 104Z" fill="#ffd0e6" stroke="${INK}" stroke-width="3"/>
     <circle class="lt" cx="20" cy="26" r="4" stroke="${INK}" stroke-width="2"/><circle class="lt b" cx="36" cy="18" r="4" stroke="${INK}" stroke-width="2"/><circle class="lt" cx="52" cy="26" r="4" stroke="${INK}" stroke-width="2"/>
@@ -247,21 +247,21 @@
     <circle cx="27" cy="65" r="7" fill="#2b1640"/><circle cx="27" cy="65" r="2" fill="#ffd84d"/><circle cx="45" cy="65" r="7" fill="#2b1640"/><circle cx="45" cy="65" r="2" fill="#ff6fae"/>
     <g stroke="${INK}" stroke-width="2.5"><circle class="lt b" cx="22" cy="86" r="4.5"/><circle class="lt" cx="36" cy="86" r="4.5"/><circle class="lt b" cx="50" cy="86" r="4.5"/></g>
     <path d="M18 96 H54" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M18 101 H54" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
-  </svg>`;
-  const PLANT = `<svg viewBox="0 0 58 96" aria-hidden="true">
+  </svg>`);
+  const PLANT = artSwap("cafe.plant", `<svg viewBox="0 0 58 96" aria-hidden="true">
     <path d="M29 62 Q10 40 4 18 Q22 30 29 56Z" fill="#5cc23a" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
     <path d="M29 62 Q48 40 54 14 Q36 30 29 56Z" fill="#7be04a" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
     <path d="M29 62 Q22 30 30 4 Q40 30 29 62Z" fill="#6fd444" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
     <path d="M29 64 Q8 56 2 40 Q20 44 29 60Z" fill="#4fae2f" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
     <path d="M10 62 H48 L43 94 H15Z" fill="#ff9f43" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
     <rect x="7" y="58" width="44" height="9" rx="3" fill="#ffb36b" stroke="${INK}" stroke-width="3.5"/>
-  </svg>`;
-  const HANG = `<svg viewBox="0 0 34 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+  </svg>`);
+  const HANG = artSwap("cafe.hang", `<svg viewBox="0 0 34 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
     <path d="M17 0 V62 M17 62 L6 70 M17 62 L28 70" stroke="${INK}" stroke-width="2.5" fill="none"/>
     <path d="M4 70 H30 L26 86 H8Z" fill="#c7b3ff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
     <path d="M8 78 Q2 90 4 99 M14 82 Q12 92 14 98 M26 78 Q32 88 30 97 M20 82 Q22 92 20 99" stroke="#4fae2f" stroke-width="4" fill="none" stroke-linecap="round"/>
     <path d="M6 70 Q10 60 17 66 Q24 58 28 70" fill="#7be04a" stroke="${INK}" stroke-width="2.5"/>
-  </svg>`;
+  </svg>`);
 
   WW.registerOuting({
     id: "cafe", name: "Wheekie's Café", icon: "🍰", order: 2,
@@ -273,7 +273,8 @@
       const steam = `<span class="steam"><s></s><s></s><s></s></span>`;
       const wrap = document.createElement("div");
       wrap.className = C;
-      wrap.innerHTML = `<style>${CSS}</style><div class="cf-room">
+      const painted = typeof BD_ART !== "undefined" && BD_ART.cafe;  // Geoff-style painted room under the furniture
+      wrap.innerHTML = `<style>${CSS}${painted ? `.${C} .cf-room{background:#fbe3ea url(art/ico/bd-cafe.webp) 0 100%/100% 92.2% no-repeat}.${C} .cf-wall,.${C} .cf-floor{background:transparent!important}` : ""}</style><div class="cf-room">
         <div class="cf-wall"><div class="cf-wain"></div></div>
         <div class="cf-floor"><div class="cf-rug"></div></div>
         <div class="lamp" style="left:20%"><i></i></div><div class="lamp" style="left:52%;animation-delay:-1.3s"><i></i></div><div class="lamp" style="left:84%;animation-delay:-2.6s"><i></i></div>

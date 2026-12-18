@@ -196,6 +196,7 @@
     function buildArt() {
       bg = document.createElement("canvas"); bg.width = cv.width; bg.height = cv.height;
       const g = bg.getContext("2d"); g.scale(dpr, dpr); g.lineJoin = "round";
+      if (!(typeof drawGameBg === "function" && drawGameBg(g, "whack-a-wheek", 0, 0, W, H))) {
       // barn wall
       const wallH = Math.max(boardTop + 40, holes[0].cy - cw * 1.25);
       g.fillStyle = "#e86a6a"; g.fillRect(0, 0, W, H);
@@ -230,6 +231,7 @@
       g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.moveTo(0, fy); g.lineTo(W, fy); g.stroke();
       g.strokeStyle = "#e9b949"; g.lineWidth = 2.5;
       for (let i = 0; i < W * (H - fy) / 900; i++) { const x = rnd(0, W), y = rnd(fy + 6, H), a = rnd(-0.6, 0.6); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14); g.stroke(); }
+      }
       // hay mounds
       const w = cw, h = cw * 0.36;
       moundSpr = sprite(w + 10, h + 10, (m) => {

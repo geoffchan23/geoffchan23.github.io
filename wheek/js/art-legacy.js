@@ -27,6 +27,9 @@ const P = {
   peach: "M50 32C32 14 10 34 18 58C24 78 44 88 50 82C56 88 76 78 82 58C90 34 68 14 50 32Z",
 };
 function squishySVG(s, locked) {
+  // Geoff's drawn squishy (art/ico scenes) when there is one; locked ones show as a soft lilac silhouette
+  const drawn = typeof scnURL === "function" && scnURL("sq." + s.id);
+  if (drawn) return `<svg class="sq drawn" viewBox="0 0 100 100" aria-hidden="true">${locked ? `<defs><filter id="sqlk${s.id}"><feFlood flood-color="#d8ccf2"/><feComposite in2="SourceAlpha" operator="in"/></filter></defs>` : ""}<image href="${drawn}" x="-4" y="-4" width="108" height="108"${locked ? ` filter="url(#sqlk${s.id})"` : ""}/></svg>`;
   const INK = "#2b1640", c = locked ? "#d8ccf2" : s.c;
   let back = "", main = `<path d="${P.blob}"/>`, extra = "", fy = 56, eyes = true;
   switch (s.shape) {

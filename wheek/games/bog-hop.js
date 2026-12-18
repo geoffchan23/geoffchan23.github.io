@@ -108,7 +108,15 @@
       wow: svgImg(api.guineaSVG({ size: 200, mood: "wow" })),
       wowF: svgImg(api.guineaSVG({ size: 200, mood: "wow", flip: true })),
       sad: svgImg(api.guineaSVG({ size: 200, mood: "sad" })),
+      // drawn guineas have real back and side views: away from the camera when hopping up, side-on left/right
+      up: svgImg(api.guineaSVG({ size: 200, mood: "happy", view: "back" })),
+      upHop: svgImg(api.guineaSVG({ size: 200, mood: "wow", view: "walku:2" })),
+      side: svgImg(api.guineaSVG({ size: 200, mood: "happy", view: "side" })),
+      sideF: svgImg(api.guineaSVG({ size: 200, mood: "happy", view: "side", flip: true })),
+      sideHop: svgImg(api.guineaSVG({ size: 200, mood: "wow", view: "hop:3" })),
+      sideHopF: svgImg(api.guineaSVG({ size: 200, mood: "wow", view: "hop:3", flip: true })),
     };
+    const drawn = typeof GP !== "undefined" && GP.ready;
 
     let raf = 0, last = 0, alive = true;
     const timers = new Set();
@@ -337,6 +345,7 @@
       if (S.state !== "play" || P.dead > 0 || P.win > 0) return;
       if (P.hopT >= 0) { P.buf = d; return; }
       let tr = P.row, tx = P.x;
+      P.dir = d;
       if (d === "u") tr = Math.min(GOAL, P.row + 1);
       else if (d === "d") tr = Math.max(0, P.row - 1);
       else if (d === "l") { tx = P.x - cell; P.face = -1; }
@@ -610,7 +619,11 @@
       if (P.dead > 0) g.rotate(Math.sin(t * 25) * 0.15);
       g.scale(sx, sy);
       const flip = P.face < 0;
-      const img = P.dead > 0 ? gImg.sad : (P.hopT >= 0 || P.win > 0) ? (flip ? gImg.wowF : gImg.wow) : (flip ? gImg.happyF : gImg.happy);
+      const air = P.hopT >= 0 || P.win > 0;
+      const img = P.dead > 0 ? gImg.sad
+        : drawn && P.dir === "u" && !P.win ? (air ? gImg.upHop : gImg.up)
+        : drawn && (P.dir === "l" || P.dir === "r") ? (air ? (flip ? gImg.sideHopF : gImg.sideHop) : (flip ? gImg.sideF : gImg.side))
+        : air ? (flip ? gImg.wowF : gImg.wow) : (flip ? gImg.happyF : gImg.happy);
       if (img.complete && img.naturalWidth) g.drawImage(img, -gw / 2, -gh, gw, gh);
       g.restore();
       if (sink) { g.strokeStyle = "rgba(200,232,154,.9)"; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y - 2, gw * 0.45, gh * 0.1, 0, 0, TAU); g.stroke(); }

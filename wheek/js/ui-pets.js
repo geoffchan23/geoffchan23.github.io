@@ -216,6 +216,7 @@ VIEWS.book = (el) => {
   } else {
     body = `<div class="settings">
       <button class="btn white" data-mute>${G.settings.muted ? "🔇 Sound is OFF" : "🔊 Sound is ON"}</button>
+      <div class="card note art-pick"><b>🎨 Art style</b><p>Pick how Wheek World looks. The game reloads to switch.</p><div class="row-btns"><button class="btn small ${ART_CLASSIC ? "white" : "green"}" data-art="crayon">🖍️ Crayon</button><button class="btn small ${ART_CLASSIC ? "green" : "white"}" data-art="classic">✏️ Classic</button></div></div>
       ${cloudSettingsHTML()}
       ${window.__installPrompt ? `<button class="btn green" data-install>📲 Install Wheek World app</button>` : `<p class="muted">To install: open this page in Chrome, tap ⋮ then "Add to Home screen" or "Install app".</p>`}
       <div class="card note"><b>Backup your save</b><p>Your game is saved on this phone. Copy a backup code to keep it safe, or to move to another phone.</p><div class="row-btns"><button class="btn small sky" data-export>Copy backup code</button><button class="btn small white" data-import>Restore from code</button></div></div>
@@ -223,9 +224,18 @@ VIEWS.book = (el) => {
       <button class="btn white small danger" data-reset>Start over (delete everything)</button>
       <p class="muted center">Wheek World v1 · made with love for a guinea fan 💜</p></div>`;
   }
-  el.innerHTML = `<div class="pad"><h1 class="page-t">📖 Wheekipedia</h1><div class="tabs scroll">${tabs.map(([k, n]) => `<button class="tab ${k === bookTab ? "on" : ""}" data-ktab="${k}">${n}</button>`).join("")}</div>${body}</div>`;
+  el.innerHTML = `<div class="pad"><div class="book-head"><h1 class="page-t">📖 Wheekipedia</h1><button class="gear-btn ${bookTab === "settings" ? "on" : ""}" data-ktab="settings" aria-label="Settings"><span>⚙️</span><small>Settings</small></button></div><div class="tabs scroll">${tabs.map(([k, n]) => `<button class="tab ${k === bookTab ? "on" : ""}" data-ktab="${k}">${n}</button>`).join("")}</div>${body}</div>`;
   $$("[data-ktab]", el).forEach(b => b.onclick = () => { bookTab = b.dataset.ktab; play("click"); render(); });
+  // keep the picked tab in view (Settings sits past the right edge on phones)
+  const onTab = $(".tabs .tab.on", el); if (onTab) { const row = onTab.parentElement; row.scrollLeft = Math.max(0, onTab.offsetLeft - (row.clientWidth - onTab.offsetWidth) / 2); }
   $$("[data-sq]", el).forEach(b => b.onclick = () => { const s = SQUISHIES.find(x => x.id === b.dataset.sq); if (!G.squishies[s.id]) { play("buzz"); return; } play("squish"); toast(`${s.name}: ${sqFxText(s.id)} ${sqPerkText(s.id)}`, "🍡"); const svg = $("svg", b); svg.classList.remove("squash"); void svg.getBoundingClientRect(); svg.classList.add("squash"); });
+  $$("[data-art]", el).forEach(b => b.onclick = () => {
+    const want = b.dataset.art, cur = ART_CLASSIC ? "classic" : "crayon";
+    if (want === cur) { play("click"); return; }
+    play("sparkle"); G.settings.art = want; save();
+    toast(want === "classic" ? "Switching to Classic art..." : "Switching to Crayon art...", "🎨");
+    setTimeout(() => location.reload(), 450);
+  });
   const mu = $("[data-mute]", el); if (mu) mu.onclick = () => { G.settings.muted = !G.settings.muted; saveSoon(); render(); play("click"); };
   wireCloudSettings(el);
   const ins = $("[data-install]", el); if (ins) ins.onclick = async () => { const p = window.__installPrompt; window.__installPrompt = null; p.prompt(); try { await p.userChoice; } catch {} render(); };

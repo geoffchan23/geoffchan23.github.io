@@ -158,6 +158,7 @@
       bg.width = cv.width; bg.height = cv.height;
       const g = bg.getContext("2d");
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!(typeof drawGameBg === "function" && drawGameBg(g, "hay-blocks", 0, 0, W, H))) {
       const grd = g.createLinearGradient(0, 0, 0, H);
       grd.addColorStop(0, "#c6ee8e"); grd.addColorStop(0.45, "#86c45a"); grd.addColorStop(1, "#4f8a35");
       g.fillStyle = grd; g.fillRect(0, 0, W, H);
@@ -173,6 +174,7 @@
         g.fillStyle = "#3f8f3a"; g.strokeStyle = "rgba(43,22,64,.55)"; g.lineWidth = 2.5;
         g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, a + 0.35, a + TAU - 0.35); g.closePath(); g.fill(); g.stroke();
         if (sr() < 0.4) { g.fillStyle = "#ff8fc7"; g.beginPath(); g.arc(x + r * 0.2, y - r * 0.2, r * 0.28, 0, TAU); g.fill(); g.stroke(); }
+      }
       }
       // board frame (mossy log box)
       const bp = cell * N, fr = Math.max(6, cell * 0.2);

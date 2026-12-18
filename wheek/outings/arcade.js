@@ -229,7 +229,8 @@
           <span class="bd"><span class="scr"><span class="ico">${x.icon || "🎮"}</span><b>${esc(x.name)}</b><span class="fl"></span></span>
           <span class="pan"><i class="st"></i><i class="bt"></i><i class="bt"></i></span><span class="slot"><i></i></span></span></button>`).join("");
       const prizeShelf = PRIZES.map(([id]) => `<span data-shelf="${id}">${api.itemIcon(id)}${api.owns(id) ? "<em>✓</em>" : ""}</span>`).join("");
-      wrap.innerHTML = `<style>${CSS}</style>
+      const painted = typeof BD_ART !== "undefined" && BD_ART.arcade;  // painted room under the machines
+      wrap.innerHTML = `<style>${CSS}${painted ? `.${C}{background:#22163f url(art/ico/bd-arcade.webp) 0 100%/100% 92.2% no-repeat!important}.${C} .wall,.${C} .floor{background:transparent!important}` : ""}</style>
         <div class="wall"><div class="sweep"></div><div class="sweep b"></div>
           <div class="bulbs">${"<i></i>".repeat(18)}</div><div class="tube t1"></div><div class="tube t2"></div>
           <div class="sign">★ ARCADE ★</div></div>

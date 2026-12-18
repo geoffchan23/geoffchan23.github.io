@@ -30,7 +30,19 @@ function moveGhost(x, y) {
   const [gx, gy] = ghostPt();
   DRAG.ghost.style.transform = `translate(${gx}px,${gy}px) translate(-50%,-50%) rotate(${DRAG.kind === "comb" ? -25 + Math.sin(DRAG.moved / 20) * 12 : 0}deg) scale(${DRAG.near ? 1.15 : 1})`;
 }
-function overBody(x, y) { const s = petSvg(); if (!s) return false; const r = s.getBoundingClientRect(); return x > r.left + r.width * .08 && x < r.right - r.width * .08 && y > r.top + r.height * .12 && y < r.bottom - r.height * .08; }
+/* the guinea's drawn body on screen (the .body group: fur, tufts, outfit), padded a little so a near-miss still counts */
+function bodyRect(pad = .08) {
+  const s = petSvg(); if (!s) return null;
+  const b = (s.querySelector(".body") || s).getBoundingClientRect(), r = b.width > 4 ? b : s.getBoundingClientRect();
+  return { l: r.left - r.width * pad, r: r.right + r.width * pad, t: r.top - r.height * pad, b: r.bottom + r.height * pad };
+}
+function overBody(x, y) { const r = bodyRect(); return !!r && x > r.l && x < r.r && y > r.t && y < r.b; }
+/* food and pills: anywhere over the body (an oval round the guinea), or close to the mouth */
+function overEater(x, y) {
+  const r = bodyRect(.12); if (!r) return false;
+  const cx = (r.l + r.r) / 2, cy = (r.t + r.b) / 2, rx = (r.r - r.l) / 2, ry = (r.b - r.t) / 2;
+  return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+}
 function lookAt(x) { const s = petSvg(); if (!s) return; const r = s.getBoundingClientRect(); const c = r.left + r.width / 2; s.classList.toggle("look-l", x < c - r.width * .2); s.classList.toggle("look-r", x > c + r.width * .2); }
 
 function dragMove(e) {
@@ -54,14 +66,16 @@ function dragMove(e) {
   if (DRAG.kind === "food" || DRAG.kind === "pill") {
     lookAt(gx);
     const [mx, my] = mouthVP(), w = s.getBoundingClientRect().width;
-    const near = Math.hypot(gx - mx, gy - my) < w * .24;
+    const near = overEater(gx, gy) || Math.hypot(gx - mx, gy - my) < w * .24;
     if (near !== DRAG.near) { DRAG.near = near; s.classList.toggle("eager", near); if (near) { play("boop"); haptic(8); } }
   } else if (DRAG.kind === "comb") {
-    if (!overBody(gx, gy)) { s.classList.remove("petting"); return; }
+    const r = s.getBoundingClientRect();
+    // pull out any tuft the comb teeth pass over (tufts poke out past the body's edge, so check them before the body test)
+    let hit = false;
+    $$(".tuft", s).forEach(t => { if (t._gone) return; const tr = t.getBoundingClientRect(); if (!tr.width) return; const tx = tr.left + tr.width / 2, ty = tr.top + tr.height / 2; if (Math.hypot(gx - tx, gy - ty) < r.width * .11) { hit = true; combTuft(t, tx, ty); } });
+    if (!hit && !overBody(gx, gy)) { s.classList.remove("petting"); return; }
     s.classList.add("petting");
-    const r = s.getBoundingClientRect(); s.style.setProperty("--tilt", clamp((gx - (r.left + r.width / 2)) / r.width * 12, -7, 7) + "deg");
-    // pull out any tuft the comb teeth pass over
-    $$(".tuft", s).forEach(t => { if (t._gone) return; const tr = t.getBoundingClientRect(); const tx = tr.left + tr.width / 2, ty = tr.top + tr.height / 2; if (Math.hypot(gx - tx, gy - ty) < r.width * .11) combTuft(t, tx, ty); });
+    s.style.setProperty("--tilt", clamp((gx - (r.left + r.width / 2)) / r.width * 12, -7, 7) + "deg");
     DRAG.acc += d;
     if (DRAG.acc > 70) { DRAG.acc = 0; DRAG.strokes++; play("comb"); bits("dot", gx, gy, 2, { c: ["#fff", "#fff3a8"], v: .8, up: 1, g: -.02, s: 2.5, life: 40 }); g.joy = clamp(g.joy + .6, 0, 100); if (!tuftCount(g) && !DRAG.smooth) { DRAG.smooth = true; say(pick(["Ahh, I'm already silky smooth!", "Mmm, comb comb comb...", "So relaxing..."])); } }
   } else if (DRAG.kind === "sponge") {

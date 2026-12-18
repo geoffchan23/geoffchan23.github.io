@@ -529,6 +529,7 @@
     /* ---------- drawing ---------- */
     function drawBackground() {
       const g = ctx;
+      if (!(typeof drawGameBg === "function" && drawGameBg(g, "veggie-slice", 0, 0, W, H))) {
       const sw = Math.max(34, W / 9);
       g.fillStyle = "#4b2d8f"; g.fillRect(0, 0, W, H);
       g.fillStyle = "#5a3aa6";
@@ -545,6 +546,7 @@
         g.save(); g.translate(x, y); g.rotate(Math.sin(S.t * 2 + i) * 0.06);
         g.beginPath(); g.moveTo(-step * 0.36, 0); g.lineTo(step * 0.36, 0); g.lineTo(0, 22); g.closePath();
         g.fillStyle = bunting[i]; g.fill(); g.lineWidth = 2.5; g.stroke(); g.restore();
+      }
       }
       // juice splats on the tent wall
       for (const s of S.splats) {

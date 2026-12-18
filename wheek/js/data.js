@@ -107,15 +107,17 @@ const WALLS = [
   { id: "w_clouds", name: "Fluffy Clouds", price: 180, css: "radial-gradient(circle at 30% 40%,#fff 14px,transparent 15px) 0 0/90px 70px, radial-gradient(circle at 45% 40%,#fff 18px,transparent 19px) 0 0/90px 70px, #bfe8ff" },
   { id: "w_gold", name: "Royal Gold", price: 600, css: "repeating-linear-gradient(90deg,#ffe680 0 18px,#ffd84d 18px 36px)" },
 ];
+/* textures must resolve from the page, not from css/ (the floor CSS goes through a variable) */
+const ARTURL = new URL(".", location.href).href;
 const FLOORS = [
-  { id: "f_wood", name: "Wood Floor", price: 0, css: "repeating-linear-gradient(90deg,#e0b483 0 46px,#d4a574 46px 48px)" },
+  { id: "f_wood", name: "Wood Floor", price: 0, css: `${ART_CLASSIC ? "" : `url(${ARTURL}art/ico/tex-wood.webp) 0 0/150px 150px, `}repeating-linear-gradient(90deg,#e0b483 0 46px,#d4a574 46px 48px)` },
   { id: "f_hay", name: "Hay Floor", price: 80, css: "repeating-linear-gradient(20deg,#f3d27a 0 6px,#e8c060 6px 9px,#f7dc8c 9px 14px)" },
   { id: "f_check", name: "Checkerboard", price: 150, css: "conic-gradient(#fff 25%,#ffb3d9 0 50%,#fff 0 75%,#ffb3d9 0) 0 0/44px 44px" },
-  { id: "f_grass", name: "Indoor Grass", price: 180, css: "repeating-linear-gradient(80deg,#7be04a 0 5px,#5cc22a 5px 8px)" },
+  { id: "f_grass", name: "Indoor Grass", price: 180, css: `${ART_CLASSIC ? "" : `url(${ARTURL}art/ico/tex-grass.webp) 0 0/150px 150px, `}repeating-linear-gradient(80deg,#7be04a 0 5px,#5cc22a 5px 8px)` },
   { id: "f_gold", name: "Gold Tiles", price: 500, css: "conic-gradient(#ffd84d 25%,#ffe680 0 50%,#ffd84d 0 75%,#ffe680 0) 0 0/40px 40px" },
   { id: "f_carpet", name: "Comfy Carpet", price: 140, css: "radial-gradient(#e7a3c8 1.5px,transparent 2px) 0 0/8px 8px, #f2b8d6" },
   { id: "f_ice", name: "Ice Rink", price: 260, css: "linear-gradient(115deg,rgba(255,255,255,.7) 0 10%,transparent 10% 30%,rgba(255,255,255,.5) 30% 33%,transparent 33%), #cfefff" },
-  { id: "f_sand", name: "Beach Sand", price: 160, css: "radial-gradient(#e0c080 1px,transparent 1.6px) 0 0/7px 7px, #f6dca0" },
+  { id: "f_sand", name: "Beach Sand", price: 160, css: ART_CLASSIC ? "radial-gradient(#e0c080 1px,transparent 1.6px) 0 0/7px 7px, #f6dca0" : `url(${ARTURL}art/ico/tex-sand.webp) 0 0/150px 150px, #f6dca0` },
 ];
 const DECOR = [
   { id: "d_house", name: "Hidey House", ico: "🏠", price: 90 }, { id: "d_plant", name: "Potted Plant", ico: "🪴", price: 60 },

@@ -30,6 +30,20 @@ const NAMES = ["Biscuit", "Nugget", "Mochi", "Peanut", "Waffles", "Sir Squeaks",
 const DYES = { pink: { n: "Bubblegum Pink", c: "#ff9fd0" }, blue: { n: "Sky Blue", c: "#8fd3ff" }, mint: { n: "Minty Green", c: "#a6f0c6" }, lavender: { n: "Lavender", c: "#cdb6ff" }, sunshine: { n: "Sunshine Yellow", c: "#ffe066" }, peach: { n: "Peachy", c: "#ffb98a" }, rainbow: { n: "Rainbow", c: "#ff9fd0" } };
 /* messy fur tufts: 10 spots along the top of the body; combing removes them */
 const TUFT_SPOTS = Array.from({ length: 10 }, (_, i) => { const a = (-168 + i * 17.3) * Math.PI / 180; return [100 + Math.cos(a) * 84, 100 + Math.sin(a) * 60, (a * 180 / Math.PI) + 90]; });
+/* one messy tuft: the drawn crayon clump (tinted to the fur with a multiply filter), or the old vector wisp if the art is missing */
+const TUFT_V = [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11];  // variant 2 (the open curl) cuts hollow
+const tuftId = c => "tt-" + c.replace(/[^0-9a-z]/gi, "");
+function tuftArt(c) { if (typeof scnHas !== "function" || !scnHas("tufts.0")) return null; return `<defs><filter id="${tuftId(c)}" color-interpolation-filters="sRGB"><feFlood flood-color="${c}"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs>`; }
+function tuftOne(i, x, y, a, fill, line, seed) {
+  if (typeof scnHas === "function" && scnHas("tufts.0")) {
+    const n = "tufts." + TUFT_V[(i * 7 + (seed >>> 3)) % TUFT_V.length], v = SCN.map[n] || SCN.map["tufts.0"], u = scnURL(scnHas(n) ? n : "tufts.0", true);
+    // drawn tufts sit on the crown and shoulders, bases tucked inside the outline, leaning out a little
+    const t = (-148 + i * 12.9) * Math.PI / 180, px = 100 + Math.cos(t) * 70, py = 106 + Math.sin(t) * 60, lean = (t * 180 / Math.PI + 90) * .55;
+    const w = 26, h = w * v[2] / v[1];
+    return `<g transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${lean.toFixed(0)})"><image class="tuft" data-t="${i}" href="${u}" x="${(-w / 2).toFixed(1)}" y="${(-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h}" filter="url(#${tuftId(fill)})"/></g>`;
+  }
+  return `<g transform="translate(${x.toFixed(1)} ${(y + 6).toFixed(1)}) rotate(${a.toFixed(0)}) scale(.72 .58)"><path class="tuft" data-t="${i}" d="M-6 4C-6 -2 -7 -6 -9 -9C-4 -7 -3 -4 -2 -1C-2 -6 -1 -10 1 -13C2 -8 2 -4 2 -1C3 -4 5 -6 8 -8C6 -4 6 0 6 4Z" fill="${fill}" stroke="${line}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></g>`;
+}
 const SEX = { boar: { n: "Boy", ico: "♂", c: "#3d8bff" }, sow: { n: "Girl", ico: "♀", c: "#ff5fa8" } };
 
 function randGenes(rnd = Math.random, opts = {}) {
@@ -105,6 +119,51 @@ function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h
 
 /* Returns SVG markup for a guinea. g: guinea object (or {genes}); opts: {size, mood, flip, cls, noOutfit, age} */
 function guineaSVG(g, opts = {}) {
+  const stage0 = opts.stage || (g.born ? stageOf(g) : "adult");
+  if (!opts.noOutfit && g.outfit) {  // outfit pieces for each drawn pose: back views get the hat, side views hat + neck
+    const hatL = slotLayer(g.outfit, "hat"), neckL = slotLayer(g.outfit, "neck"), faceL = slotLayer(g.outfit, "face");
+    opts = Object.assign({}, opts, { _overlay: (hatL || neckL || faceL) ? kind => kind === "back" ? hatL : kind === "side" ? neckL + hatL : neckL + faceL + hatL : null });
+  }
+  const spr = typeof gpLayers === "function" ? gpLayers(g, opts, stage0) : null;
+  if (spr) return spriteSVG(g, opts, stage0, spr);
+  return vectorSVG(g, opts);
+}
+/* The drawn (sprite) guinea. Keeps the old viewBox, classes, body group and nose hit so every animation, tap target and
+   outfit still lines up: outfits and face extras are moved onto the drawn face with the eye transform. */
+function spriteSVG(g, opts, stage, spr) {
+  const gn = g.genes || g, seed = hashStr(g.id || JSON.stringify(gn)), rnd = mulberry(seed);
+  const elder = isOld(stage), ancient = stage === "ancient";
+  const sc = opts.stage ? (stage === "baby" ? .62 : stage === "kid" ? .8 : 1) : growScale(g);
+  const flip = opts.flip ? ` transform="translate(200 0) scale(-1 1)"` : "";
+  const size = opts.size || 160, mood = opts.mood || "";
+  const fx = spr.faceXf.str;
+  // the body box of the neutral frame, for things that sit on the body rather than the face (tufts, glitter, back slot)
+  const nb = gpPlace(gpRole(spr.set, "neutral")[0]), by0 = GP_VB.ground - nb.h, bodyXf = `translate(100 ${((by0 + GP_VB.ground) / 2).toFixed(1)}) scale(${(nb.w / 172).toFixed(3)} ${(nb.h / 132).toFixed(3)}) translate(-100 -101)`;
+  const backL = opts.noOutfit ? "" : slotLayer(g.outfit, "back"), feetL = opts.noOutfit ? "" : slotLayer(g.outfit, "feet");
+  const outfit = opts.noOutfit ? "" : outfitLayers(g.outfit);
+  const mask = opts.noTufts || opts.standalone ? 0 : (g.tuftMask || 0);
+  const tuftFill = gn.m ? "#fffaf3" : g.dye && DYES[g.dye] ? DYES[g.dye].c : gn.h === "skinny" ? "#ffc9c2" : FUR[gn.c].c, tuftLine = shadeHex(tuftFill, -.55);
+  // the tuft layer is fitted to whichever front pose is showing (the petted pose is a wide, flat melt), so tufts stay on the fur
+  const boxXf = r => { const f = gpRole(spr.set, r); if (!f) return null; const b = gpPlace(f[0]), y0 = GP_VB.ground - b.h; return `translate(100px, ${((y0 + GP_VB.ground) / 2).toFixed(1)}px) scale(${(b.w / 172).toFixed(3)}, ${(b.h / 132).toFixed(3)}) translate(-100px, -101px)`; };
+  const nXf = boxXf("neutral") || "none", tVars = ["petted", "booped", "sniff", "wheek"].map(r => `--tf-${r}:${boxXf(r) || nXf}`).join(";");
+  const tufts = mask ? `<g class="tufts" transform="${bodyXf}" style="${tVars}">${tuftArt(tuftFill) || ""}${TUFT_SPOTS.map(([x, y, a], i) => (mask >> i) & 1 ? tuftOne(i, x, y, a, tuftFill, tuftLine, seed) : "").join("")}</g>` : "";
+  const glit = g.glitter ? `<g transform="${bodyXf}">${Array.from({ length: 26 }, () => { const x = 22 + rnd() * 156, y = 46 + rnd() * 108, r = 1 + rnd() * 1.8; if (((x - 100) / 74) ** 2 + ((y - 102) / 52) ** 2 > 1) return ""; return `<path class="glit" d="M${x.toFixed(0)} ${(y - r * 2).toFixed(1)}l${(r * .6).toFixed(1)} ${(r * 1.4).toFixed(1)}l${(r * 1.4).toFixed(1)} ${(r * .6).toFixed(1)}l${(-r * 1.4).toFixed(1)} ${(r * .6).toFixed(1)}l${(-r * .6).toFixed(1)} ${(r * 1.4).toFixed(1)}l${(-r * .6).toFixed(1)} ${(-r * 1.4).toFixed(1)}l${(-r * 1.4).toFixed(1)} ${(-r * .6).toFixed(1)}l${(r * 1.4).toFixed(1)} ${(-r * .6).toFixed(1)}z" fill="${pick(["#fff", "#fff3a8", "#ffd1ec"])}"/>`; }).join("")}</g>` : "";
+  const glow = gn.m === "ghost" ? `<ellipse cx="100" cy="${((by0 + GP_VB.ground) / 2).toFixed(0)}" rx="96" ry="${(nb.h * .55).toFixed(0)}" fill="#c7b3ff" opacity=".35"/>` : "";
+  const face = `${ancient ? `<path d="M90 124q10 22 20 0q-4 6 -10 6q-6 0 -10 -6z" fill="#f4f2f8" stroke="#6e4630" stroke-width="2.5" stroke-linejoin="round"/>` : ""}${ancient && !(g.outfit && g.outfit.face) && !opts.noOutfit ? `<g fill="#ffffff" fill-opacity=".2" stroke="#8a6a3a" stroke-width="3"><circle cx="74" cy="93" r="13"/><circle cx="126" cy="93" r="13"/><path d="M87 92q13 -6 26 0" fill="none"/></g>` : ""}${elder ? `<path d="M60 76q14 -9 26 -2M114 74q12 -7 26 2" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9"/>` : ""}${outfit}`;
+  const extra = "";
+  return `<svg class="gp ${spr.cls} ${mood} ${gn.m === "disco" ? "disco" : ""} ${opts.cls || ""}" data-set="${spr.set}" viewBox="0 -26 200 198" width="${size}" height="${Math.round(size * .99)}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"${extra}>
+  <ellipse cx="100" cy="164" rx="${70 * sc}" ry="8" fill="#2b1640" opacity=".12"/>
+  <g${flip}><g transform="translate(100 164) scale(${sc}) translate(-100 -164)"><g class="body">
+    ${glow}${backL ? `<g transform="${bodyXf}">${backL}</g>` : ""}
+    ${spr.html}
+    ${glit}${tufts}
+    ${feetL ? `<g transform="translate(0 5)">${feetL}</g>` : ""}
+    <g class="face-x" transform="${fx}">${face}</g>
+    <g transform="${fx}"><circle class="nose-hit" cx="100" cy="106" r="15" fill="transparent"/><g fill="none" pointer-events="none"><circle class="pa-mouth" cx="100" cy="124" r="3"/><circle class="pa-ear-r" cx="146" cy="58" r="3"/><circle class="pa-ear-l" cx="54" cy="58" r="3"/></g></g>
+    <circle class="pa-foot-l" cx="74" cy="160" r="3" fill="none" pointer-events="none"/>
+  </g></g></g>${gn.m === "golden" || gn.m === "galaxy" || gn.m === "rainbow" || gn.m === "disco" ? sparkles(rnd) : ""}</svg>`;
+}
+function vectorSVG(g, opts = {}) {
   const gn = g.genes || g, id = "gq" + (++svgN), seed = hashStr(g.id || JSON.stringify(gn));
   const stage = opts.stage || (g.born ? stageOf(g) : "adult");
   let base = FUR[gn.c].c, patch = FUR[gn.c2].c, ear = shadeHex(patch, -.1);
@@ -154,7 +213,7 @@ function guineaSVG(g, opts = {}) {
   const backL = opts.noOutfit ? "" : slotLayer(g.outfit, "back"), feetL = opts.noOutfit ? "" : slotLayer(g.outfit, "feet");
   const tuftFill = typeof bodyFill === "string" && bodyFill[0] === "#" ? bodyFill : (dye ? DYES[dye].c : patch);
   const mask = opts.noTufts ? 0 : (g.tuftMask || 0);
-  const tufts = mask ? `<g class="tufts">${TUFT_SPOTS.map(([x, y, a], i) => (mask >> i) & 1 ? `<path class="tuft" data-t="${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)})" d="M-8 3L-6 -9L-2 -2L0 -14L3 -2L8 -11L8 3Z" fill="${tuftFill}" stroke="#2b1640" stroke-width="3" stroke-linejoin="round"/>` : "").join("")}</g>` : "";
+  const tufts = mask ? `<g class="tufts">${TUFT_SPOTS.map(([x, y, a], i) => (mask >> i) & 1 ? `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)})"><path class="tuft" data-t="${i}" d="M-8 3L-6 -9L-2 -2L0 -14L3 -2L8 -11L8 3Z" fill="${tuftFill}" stroke="#2b1640" stroke-width="3" stroke-linejoin="round"/></g>` : "").join("")}</g>` : "";
   const mood = opts.mood || "";
   const sc = opts.stage ? (stage === "baby" ? .62 : stage === "kid" ? .8 : 1) : growScale(g);
   const preg = g.preg ? ' transform="translate(100 160) scale(1.07 1.02) translate(-100 -160)"' : "";
@@ -203,10 +262,31 @@ function standaloneSVG(svg, mood) {
 function sparkles(rnd) {
   return Array.from({ length: 3 }, (_, i) => { const x = [18, 182, 172][i], y = [20, 30, 150][i], r = 7 - i; return `<path class="spk" style="animation-delay:${(i * .4).toFixed(1)}s" d="M${x} ${y - r}L${x + r * .3} ${y - r * .3}L${x + r} ${y}L${x + r * .3} ${y + r * .3}L${x} ${y + r}L${x - r * .3} ${y + r * .3}L${x - r} ${y}L${x - r * .3} ${y - r * .3}Z" fill="#ffd84d" stroke="#2b1640" stroke-width="1.6"/>`; }).join("");
 }
-function slotLayer(o, slot) { const it = o && o[slot] && ITEM[o[slot]]; return it && it.svg ? `<g class="slot-${slot}">${it.svg}</g>` : ""; }
+function slotLayer(o, slot) { const it = o && o[slot] && ITEM[o[slot]]; return it && it.svg ? `<g class="slot-${slot}">${outfitArt(it)}</g>` : ""; }
 function outfitLayers(o) {
   if (!o) return "";
-  return ["neck", "face", "hat"].map(s => { const it = o[s] && ITEM[o[s]]; return it && it.svg ? it.svg : ""; }).join("");
+  return ["neck", "face", "hat"].map(s => { const it = o[s] && ITEM[o[s]]; return it && it.svg ? outfitArt(it) : ""; }).join("");
+}
+/* Geoff-style drawn outfit (art/ico scenes "of.<id>") drawn into the exact box the vector outfit used, so it sits where it always did */
+const OF_BOX = {};
+function outfitArt(it) {
+  const u = typeof scnURL === "function" && scnURL("of." + it.id, true);
+  if (!u) return it.svg;
+  let b = OF_BOX[it.id];
+  if (!b) {
+    try {
+      const ns = "http://www.w3.org/2000/svg", sv = document.createElementNS(ns, "svg");
+      sv.setAttribute("viewBox", "0 -26 200 198"); sv.style.cssText = "position:absolute;left:-9999px;top:0;width:200px;height:198px;visibility:hidden";
+      sv.innerHTML = `<g>${it.svg}</g>`; document.body.appendChild(sv);
+      const r = sv.firstChild.getBBox(); sv.remove();
+      if (!r.width || !r.height) return it.svg;
+      b = OF_BOX[it.id] = [r.x, r.y, r.width, r.height];
+    } catch { return it.svg; }
+  }
+  // drawn heads are bigger than the old vector ones: hats grow from their brim, neckwear a touch
+  const k = it.slot === "hat" ? 1.35 : it.slot === "neck" ? 1.12 : 1, [x, y, w, h] = b, W = w * k, H = h * k;
+  const X = x - (W - w) / 2, Y = it.slot === "hat" ? y + h - H : y - (H - h) / 2;
+  return `<image class="of-art" href="${u}" x="${X.toFixed(1)}" y="${Y.toFixed(1)}" width="${W.toFixed(1)}" height="${H.toFixed(1)}" preserveAspectRatio="xMidYMid meet"/>`;
 }
 
 /* ---------- life ---------- */

@@ -148,7 +148,7 @@
     try { document.fonts && document.fonts.load("40px " + FONT); } catch (e) { /* ignore */ }
 
     const gName = (api.guinea && api.guinea.name) || "Pudding";
-    const gImg = { happy: svgImg(api.guineaSVG({ size: 240, mood: "happy", flip: true })), wow: svgImg(api.guineaSVG({ size: 240, mood: "wow", flip: true })), sad: svgImg(api.guineaSVG({ size: 240, mood: "sad", flip: true })) };
+    const gImg = { happy: svgImg(api.guineaSVG({ size: 240, mood: "happy", view: "side" })), wow: svgImg(api.guineaSVG({ size: 240, mood: "wow", view: "hop:3" })), sad: svgImg(api.guineaSVG({ size: 240, mood: "sad", view: "side" })) };
     const SPR = {
       bale: sprite(64, 56, (g) => drawBale(g, 64, 56)),
       cat: sprite(110, 64, drawCat),

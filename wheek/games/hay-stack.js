@@ -443,8 +443,8 @@
         g.beginPath(); g.arc(W * 0.8, my, 26, 0, TAU); g.fill(); g.stroke();
         g.fillStyle = "#e9dca0"; [[-8, -6, 6], [9, 5, 5], [-3, 11, 3.5]].forEach(([a, b, r]) => { g.beginPath(); g.arc(W * 0.8 + a, my + b, r, 0, TAU); g.fill(); });
         g.globalAlpha = 1;
-      } else {
-        // sun (sets as you climb)
+      } else if (!(typeof gameBg === "function" && gameBg("hay-stack"))) {
+        // sun (sets as you climb); the painting has its own
         const sunY = H * 0.16 + camH * 6;
         if (sunY < H + 40) {
           g.fillStyle = "rgba(255,216,77,.35)"; g.beginPath(); g.arc(W * 0.82, sunY, 46, 0, TAU); g.fill();
@@ -469,6 +469,8 @@
     }
     function drawGround() {
       const g = ctx, gy = sy(0);
+      // painted scenery: the start view (ground, hills, barn, sky) scrolls away with the ground
+      if (typeof gameBg === "function" && gameBg("hay-stack")) { if (gy - ground < H) drawGameBg(g, "hay-stack", 0, gy - ground, W, H); return; }
       if (gy > H + 10) return;
       // hills
       g.fillStyle = "#95dd7f"; g.strokeStyle = INK; g.lineWidth = 3;

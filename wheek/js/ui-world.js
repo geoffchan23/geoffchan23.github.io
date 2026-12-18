@@ -18,7 +18,7 @@ const PLACES = {
 };
 
 /* ---------- MAP ---------- */
-function mapSVG() {
+function mapSVG(merchant) {
   const H = 1180;
   const bld = (x, y, w, h, wall, roof, kind) => {
     const X = x - w / 2, Y = y - h;
@@ -32,7 +32,10 @@ function mapSVG() {
     return `<g><ellipse cx="${x}" cy="${y + 2}" rx="${w * .65}" ry="8" fill="#2b1640" opacity=".15"/><rect x="${X}" y="${Y}" width="${w}" height="${h}" rx="6" fill="${wall}" stroke="#2b1640" stroke-width="4"/>${r}${win}${door}</g>`;
   };
   const P = PLACES, px = p => p.x * 4, py = p => p.y / 100 * H;
-  const tree = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-4" y="-6" width="8" height="18" fill="#8a5a3c" stroke="#2b1640" stroke-width="2.5"/><circle cx="0" cy="-18" r="17" fill="#5cc24a" stroke="#2b1640" stroke-width="3"/><circle cx="-6" cy="-24" r="5" fill="#8fe070"/></g>`;
+  // drawn art (art/ico): buildings, trees and crayon textures; the vector drawing stays as the fallback
+  const ART = typeof scnHas === "function" && scnHas("buildings.home"), TX = typeof SCENE !== "undefined" && SCENE.tex;
+  const B = (id, x, y, w, ...rest) => ART && scnHas("buildings." + id) ? scnSVG("buildings." + id, x, y + 12, w * 1.42) : bld(x, y, w, ...rest);
+  const tree = (x, y, s = 1) => ART && icoURL("🌳") ? icoSVG(r() < .4 ? "🌲" : "🌳", x, y - 14 * s, 44 * s) : `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-4" y="-6" width="8" height="18" fill="#8a5a3c" stroke="#2b1640" stroke-width="2.5"/><circle cx="0" cy="-18" r="17" fill="#5cc24a" stroke="#2b1640" stroke-width="3"/><circle cx="-6" cy="-24" r="5" fill="#8fe070"/></g>`;
   const flower = (x, y, c) => `<g transform="translate(${x} ${y})"><circle r="3.5" fill="${c}"/><circle r="1.5" fill="#fff3a8"/></g>`;
   const r = mulberry(42);
   let trees = ""; for (let i = 0; i < 26; i++) { const x = r() < .5 ? 14 + r() * 50 : 336 + r() * 50, y = 60 + r() * 1050; trees += tree(x, y, .6 + r() * .5); }
@@ -42,42 +45,42 @@ function mapSVG() {
   const order2 = [P.vet, P.boutique, P.post, P.adopt, P.carnival, P.lab];
   const curve = arr => arr.map((p, i) => (i ? "L" : "M") + px(p) + " " + (py(p) + 18)).join("");
   return `<svg class="map-svg" viewBox="0 0 400 ${H}" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
-    <defs>
+    <defs>${TX ? texDefs(110) : ""}
       <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe3ff"/><stop offset="1" stop-color="#5fc8f0"/></linearGradient>
       <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8f5a0"/><stop offset=".5" stop-color="#a6e57a"/><stop offset="1" stop-color="#93d46a"/></linearGradient>
       <radialGradient id="swampG" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#8fbf4a"/><stop offset="1" stop-color="#5a7f2a"/></radialGradient>
     </defs>
-    <rect width="400" height="${H}" fill="url(#sea)"/>
+    <rect width="400" height="${H}" fill="${TX ? "url(#tx-water)" : "url(#sea)"}"/>
     ${Array.from({ length: 16 }, (_, i) => `<path class="wave" style="animation-delay:${(i % 4) * .6}s" d="M${(i * 53) % 380} ${60 + i * 70}q8 -6 16 0q8 6 16 0" stroke="#fff" stroke-width="3" fill="none" opacity=".6" stroke-linecap="round"/>`).join("")}
-    <path d="M40 30C120 0 300 0 370 34C400 120 392 300 384 520C392 760 396 980 372 1130C300 1176 110 1178 30 1140C6 980 12 760 18 520C8 300 4 110 40 30Z" fill="url(#grass)" stroke="#2b1640" stroke-width="5"/>
+    <path d="M40 30C120 0 300 0 370 34C400 120 392 300 384 520C392 760 396 980 372 1130C300 1176 110 1178 30 1140C6 980 12 760 18 520C8 300 4 110 40 30Z" fill="${TX ? "url(#tx-grass)" : "url(#grass)"}" stroke="${TX ? "#6e4630" : "#2b1640"}" stroke-width="5"/>
     <path d="M40 30C120 0 300 0 370 34C400 120 392 300 384 520C392 760 396 980 372 1130C300 1176 110 1178 30 1140C6 980 12 760 18 520C8 300 4 110 40 30Z" fill="none" stroke="#fff7c4" stroke-width="10" opacity=".6" transform="translate(0 6)"/>
     <path d="M30 20C80 4 140 6 190 30C150 110 70 130 26 120Z" fill="#ffe8f6" opacity=".8"/>
     ${["#ff5a5f", "#ff9f43", "#ffd43b", "#51cf66", "#4dabf7", "#845ef7"].map((c, i) => `<path d="M${20 + i * 6} 140A${70 - i * 6} ${70 - i * 6} 0 0 1 ${160 - i * 6} 140" stroke="${c}" stroke-width="6" fill="none" opacity=".75"/>`).join("")}
     <circle cx="200" cy="${py({ y: 29 }) + 6}" r="70" fill="#efe3c8" stroke="#2b1640" stroke-width="4" opacity=".9"/>
     <circle cx="200" cy="${py({ y: 29 }) + 6}" r="54" fill="none" stroke="#d8c8a0" stroke-width="3" stroke-dasharray="8 8"/>
-    <path d="${curve(order)}" stroke="#f2deb0" stroke-width="22" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="${curve(order2)}" stroke="#f2deb0" stroke-width="22" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    ${road.map(p => `<path d="M200 ${py(P.farm) - 30}L${px(p)} ${py(p) + 18}" stroke="#f2deb0" stroke-width="14" fill="none" stroke-linecap="round" opacity="${[P.home, P.adopt, P.arcade, P.carnival].includes(p) ? 1 : 0}"/>`).join("")}
-    <path d="M200 ${py({ y: 29 }) + 70}V${py(P.farm) - 40}" stroke="#f2deb0" stroke-width="18" stroke-linecap="round"/>
-    <g opacity=".95">${Array.from({ length: 6 }, (_, i) => `<rect x="${112 + i * 30}" y="${py(P.farm) - 20}" width="24" height="90" rx="6" fill="${i % 2 ? "#c9a35a" : "#7cc04a"}" stroke="#2b1640" stroke-width="2.5"/>`).join("")}</g>
+    <path d="${curve(order)}" stroke="${TX ? "url(#tx-path)" : "#f2deb0"}" stroke-width="22" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${curve(order2)}" stroke="${TX ? "url(#tx-path)" : "#f2deb0"}" stroke-width="22" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    ${road.map(p => `<path d="M200 ${py(P.farm) - 30}L${px(p)} ${py(p) + 18}" stroke="${TX ? "url(#tx-path)" : "#f2deb0"}" stroke-width="14" fill="none" stroke-linecap="round" opacity="${[P.home, P.adopt, P.arcade, P.carnival].includes(p) ? 1 : 0}"/>`).join("")}
+    <path d="M200 ${py({ y: 29 }) + 70}V${py(P.farm) - 40}" stroke="${TX ? "url(#tx-path)" : "#f2deb0"}" stroke-width="18" stroke-linecap="round"/>
+    <g opacity=".95">${Array.from({ length: 6 }, (_, i) => `<rect x="${112 + i * 30}" y="${py(P.farm) - 20}" width="24" height="90" rx="6" fill="${TX ? (i % 2 ? "url(#tx-soil)" : "url(#tx-grass)") : i % 2 ? "#c9a35a" : "#7cc04a"}" stroke="${TX ? "#6e4630" : "#2b1640"}" stroke-width="2.5"/>`).join("")}</g>
     ${Array.from({ length: 8 }, (_, i) => `<rect x="${104 + i * 26}" y="${py(P.farm) + 74}" width="6" height="22" fill="#fff" stroke="#2b1640" stroke-width="2"/>`).join("")}<path d="M104 ${py(P.farm) + 80}H294M104 ${py(P.farm) + 90}H294" stroke="#fff" stroke-width="3"/>
     <ellipse cx="110" cy="1080" rx="100" ry="70" fill="url(#swampG)" stroke="#2b1640" stroke-width="4"/>
     ${Array.from({ length: 7 }, (_, i) => `<circle class="bubble-swamp" style="animation-delay:${i * .5}s" cx="${50 + i * 18}" cy="${1060 + (i % 3) * 18}" r="${3 + (i % 3) * 2}" fill="#c8f08e" stroke="#2b1640" stroke-width="1.5"/>`).join("")}
     <path d="M60 1040q6 -20 2 -36M70 1044q10 -16 14 -34M150 1110q4 -20 -2 -34" stroke="#3f6a1a" stroke-width="4" fill="none" stroke-linecap="round"/>
     ${flowers}${trees}
-    ${bld(px(P.meadow) + 30, py(P.meadow) + 20, 0, 0, "#fff", "#fff", "none").replace(/<rect[^>]*\/>/, "")}
-    ${bld(px(P.vet), py(P.vet) + 18, 70, 44, "#fff", "#5fd3ff", "dome")}<path d="M${px(P.vet) - 6} ${py(P.vet) - 40}h12M${px(P.vet)} ${py(P.vet) - 46}v12" stroke="#ff5a5f" stroke-width="5"/>
-    ${bld(px(P.squeakmart), py(P.squeakmart) + 18, 78, 46, "#fff6d6", "#ff9f43")}
-    ${bld(px(P.boutique), py(P.boutique) + 18, 72, 46, "#fff0f8", "#ff8fc7")}
-    ${bld(px(P.boxes), py(P.boxes) + 18, 70, 44, "#f3edff", "#a98bff")}
-    ${bld(px(P.post), py(P.post) + 18, 66, 44, "#ffecef", "#ff5a5f")}
-    ${bld(px(P.home), py(P.home) + 18, 74, 46, "#fff1d6", "#c8693a")}
-    ${bld(px(P.adopt), py(P.adopt) + 18, 76, 46, "#ecffe0", "#7be04a")}
-    ${bld(px(P.farm), py(P.farm) - 14, 70, 50, "#ff6b5b", "#c8392b", "barn")}<path d="M${px(P.farm) - 14} ${py(P.farm) - 14}v-20h28v20" fill="none" stroke="#fff" stroke-width="3"/>
-    ${bld(px(P.arcade), py(P.arcade) + 18, 74, 46, "#2d2a4a", "#5fd3ff", "dome")}
-    ${bld(px(P.carnival), py(P.carnival) + 18, 80, 40, "#ffe0d0", "#ff5a5f", "tent")}
-    ${bld(px(P.lab), py(P.lab) + 18, 72, 46, "#e6fff0", "#3fd6b0", "dome")}
-    <g transform="translate(200 ${py({ y: 29 }) + 6})"><circle r="26" fill="#bfefff" stroke="#2b1640" stroke-width="4"/><circle r="16" fill="#5fd3ff"/><path class="fountain" d="M0 -6q-10 -24 -20 -6M0 -6q10 -24 20 -6M0 -6v-26" stroke="#bfefff" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+    ${ART ? scnSVG("buildings.meadow", px(P.meadow), py(P.meadow) + 32, 104) + scnSVG("buildings.swamp", px(P.swamp), py(P.swamp) + 30, 100) + (merchant ? scnSVG("buildings.merchant", 200, py({ y: 41 }) + 30, 96) : "") : bld(px(P.meadow) + 30, py(P.meadow) + 20, 0, 0, "#fff", "#fff", "none").replace(/<rect[^>]*\/>/, "")}
+    ${B("vet", px(P.vet), py(P.vet) + 18, 70, 44, "#fff", "#5fd3ff", "dome")}${ART ? "" : `<path d="M${px(P.vet) - 6} ${py(P.vet) - 40}h12M${px(P.vet)} ${py(P.vet) - 46}v12" stroke="#ff5a5f" stroke-width="5"/>`}
+    ${B("squeakmart", px(P.squeakmart), py(P.squeakmart) + 18, 78, 46, "#fff6d6", "#ff9f43")}
+    ${B("boutique", px(P.boutique), py(P.boutique) + 18, 72, 46, "#fff0f8", "#ff8fc7")}
+    ${B("boxes", px(P.boxes), py(P.boxes) + 18, 70, 44, "#f3edff", "#a98bff")}
+    ${B("post", px(P.post), py(P.post) + 18, 66, 44, "#ffecef", "#ff5a5f")}
+    ${B("home", px(P.home), py(P.home) + 18, 74, 46, "#fff1d6", "#c8693a")}
+    ${B("adopt", px(P.adopt), py(P.adopt) + 18, 76, 46, "#ecffe0", "#7be04a")}
+    ${B("farm", px(P.farm), py(P.farm) - 14, 70, 50, "#ff6b5b", "#c8392b", "barn")}${ART ? "" : `<path d="M${px(P.farm) - 14} ${py(P.farm) - 14}v-20h28v20" fill="none" stroke="#fff" stroke-width="3"/>`}
+    ${B("arcade", px(P.arcade), py(P.arcade) + 18, 74, 46, "#2d2a4a", "#5fd3ff", "dome")}
+    ${B("carnival", px(P.carnival), py(P.carnival) + 18, 80, 40, "#ffe0d0", "#ff5a5f", "tent")}
+    ${B("lab", px(P.lab), py(P.lab) + 18, 72, 46, "#e6fff0", "#3fd6b0", "dome")}
+    ${ART && icoURL("⛲") ? icoSVG("⛲", 200, py({ y: 29 }) - 4, 76) : ""}<g transform="translate(200 ${py({ y: 29 }) + 6})"${ART && icoURL("⛲") ? ' display="none"' : ""}><circle r="26" fill="#bfefff" stroke="#2b1640" stroke-width="4"/><circle r="16" fill="#5fd3ff"/><path class="fountain" d="M0 -6q-10 -24 -20 -6M0 -6q10 -24 20 -6M0 -6v-26" stroke="#bfefff" stroke-width="4" fill="none" stroke-linecap="round"/></g>
     <g class="cloud c1"><ellipse cx="80" cy="200" rx="36" ry="14" fill="#fff" opacity=".85"/><ellipse cx="100" cy="190" rx="22" ry="14" fill="#fff" opacity=".85"/></g>
     <g class="cloud c2"><ellipse cx="300" cy="620" rx="40" ry="15" fill="#fff" opacity=".8"/><ellipse cx="318" cy="608" rx="22" ry="14" fill="#fff" opacity=".8"/></g>
     <g class="balloon"><text x="0" y="0" font-size="34">🎈</text></g>
@@ -100,11 +103,11 @@ VIEWS.map = (el) => {
   const pos = PLACES[G.flags.mapAt] || PLACES.home;
   el.innerHTML = `
     <div class="ticker"><div class="tk-in"><b>📰 WHEEK GAZETTE:</b> ${shuffle(NEWS).slice(0, 5).map(esc).join(" ✦ ")} ✦ ${esc(g.name.toUpperCase())} DECLARED "VERY GOOD GUINEA" BY EVERYONE</div></div>
-    <div class="map-wrap" id="mapWrap">
-      ${mapSVG()}
+    <div class="map-wrap ${typeof scnHas === "function" && scnHas("buildings.home") ? "map-art" : ""}" id="mapWrap">
+      ${mapSVG(ev.id === "merchant")}
       ${Object.entries(PLACES).map(([id, p]) => { const b = placeBadge(id); return `<button class="lm" data-place="${id}" style="left:${p.x}%;top:${p.y}%;--lc:${p.color}"><span class="lm-ico">${p.ico}</span><span class="lm-name">${esc(p.name)}</span>${b !== "" ? `<span class="badge">${b}</span>` : ""}</button>`; }).join("")}
       ${ev.id === "merchant" ? `<button class="lm merchant" data-go="shop/merchant" style="left:50%;top:41%;--lc:#e8dcff"><span class="lm-ico">🧙‍♂️</span><span class="lm-name">Wandering Merchant</span><span class="badge">1h</span></button>` : ""}
-      <div class="me" id="me" style="left:${pos.x}%;top:calc(${pos.y}% + 34px)">${guineaSVG(g, { size: 58, mood: "happy" })}</div>
+      <div class="me" id="me" style="left:${pos.x}%;top:calc(${pos.y}% + 34px)">${guineaSVG(g, { size: 58, mood: "happy", layers: "walk" })}</div>
     </div>`;
   const wrap = $("#mapWrap", el), me = $("#me", el);
   $$("[data-place]", el).forEach(b => b.onclick = () => walkTo(b.dataset.place, b));
@@ -113,6 +116,8 @@ VIEWS.map = (el) => {
   setTimeout(() => { const r = me.getBoundingClientRect(); if (r.top > innerHeight * .7 || r.top < 80) scrollTo({ top: r.top + scrollY - innerHeight / 2, behavior: "auto" }); }, 30);
   function walkTo(id, btn) {
     const p = PLACES[id]; play("jump"); haptic(10);
+    const from = PLACES[G.flags.mapAt] || { x: 50, y: 50 }, sv = $("svg", me);
+    if (sv) { sv.classList.remove("dir-l", "dir-r", "dir-u", "dir-d"); sv.classList.add("walking", walkDir(p.x - from.x, p.y - from.y)); }
     me.classList.add("walking"); me.style.left = p.x + "%"; me.style.top = `calc(${p.y}% + 34px)`;
     G.flags.mapAt = id; saveSoon();
     setTimeout(() => { me.classList.remove("walking"); play("wheek"); go(id === "home" ? "home" : PLACES[id].shop ? "shop/" + id : "place/" + id); }, reduceMotion ? 50 : 650);
@@ -379,8 +384,8 @@ VIEWS.play = (el, id) => {
     best: gid => G.best[gid] || 0,
     sfx: play, confetti, gas, floatText, toast: m => toast(m, def.icon), haptic,
     guinea: Object.assign({ name: g.name, color: FUR[g.genes.c].c, color2: FUR[g.genes.c2].c }, { id: g.id, genes: g.genes }),
-    guineaSVG(o = {}) { return standaloneSVG(guineaSVG(g, Object.assign({ size: 100, mood: o.mood || "", flip: o.flip }, o)), o.mood); },
-    randomGuineaSVG(seed, o = {}) { const r = mulberry(seed * 977 + 1); const gn = randGenes(r, { mut: .05 }); return standaloneSVG(guineaSVG({ id: "rg" + seed, genes: gn }, Object.assign({ size: 100 }, o)), o.mood); },
+    guineaSVG(o = {}) { return standaloneSVG(guineaSVG(g, Object.assign({ size: 100, mood: o.mood || "", flip: o.flip, standalone: true }, o)), o.mood); },
+    randomGuineaSVG(seed, o = {}) { const r = mulberry(seed * 977 + 1); const gn = randGenes(r, { mut: .05 }); return standaloneSVG(guineaSVG({ id: "rg" + seed, genes: gn }, Object.assign({ size: 100, standalone: true }, o)), o.mood); },
     highscore(gid, score) { const b = G.best[gid] || 0; if (score > b) { G.best[gid] = score; saveSoon(); return { best: score, isNew: true }; } return { best: b, isNew: false }; },
     done(s = {}) {
       count(); if (ended) return; ended = true;

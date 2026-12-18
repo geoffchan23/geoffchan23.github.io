@@ -285,6 +285,7 @@
       const g = bgG;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.lineJoin = "round"; g.lineCap = "round";
+      if (!(typeof drawGameBg === "function" && drawGameBg(g, "slime-drop", 0, 0, W, H))) {
       const sk = g.createLinearGradient(0, 0, 0, H);
       sk.addColorStop(0, "#c8f7a0"); sk.addColorStop(0.55, "#86d47c"); sk.addColorStop(1, "#3f9466");
       g.fillStyle = sk; g.fillRect(0, 0, W, H);
@@ -314,6 +315,7 @@
         g.strokeStyle = "#4fae4a"; g.lineWidth = 3; g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + 6, (by + top) / 2, bx + 2, top); g.stroke();
         g.fillStyle = "#8a4a2a"; g.strokeStyle = INK; g.lineWidth = 3;
         rr(g, bx - 5, top + 6, 13, 34 * s, 6); g.fill(); g.stroke();
+      }
       }
       // jar back glass + shadow
       const jx = x0 - WT, jy = y0 - 4, jw = JW * k + WT * 2, jh = JH * k + WT + 4;

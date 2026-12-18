@@ -113,7 +113,7 @@
     try { document.fonts && document.fonts.load("40px " + FONT); } catch (e) { /* ignore */ }
 
     const gName = (api.guinea && api.guinea.name) || "Pudding";
-    const gImg = { happy: svgImg(api.guineaSVG({ size: 240, mood: "happy", flip: true })), wow: svgImg(api.guineaSVG({ size: 240, mood: "wow", flip: true })), sad: svgImg(api.guineaSVG({ size: 240, mood: "sad", flip: true })) };
+    const gImg = { happy: svgImg(api.guineaSVG({ size: 240, mood: "happy", view: "side" })), wow: svgImg(api.guineaSVG({ size: 240, mood: "wow", view: "hop:3" })), sad: svgImg(api.guineaSVG({ size: 240, mood: "sad", view: "side" })) };
     const SPR = { can: sprite(60, 74, drawCan), beans: sprite(60, 50, drawGoldBeans) };
 
     /* ---------- fart synth (random pitch) ---------- */

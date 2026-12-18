@@ -29,6 +29,9 @@ const SAVE_KEY = "wheek-world-save-v1";
 let G = null;
 let saveT = 0;
 function loadSave() { try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch { return null; } }
+/* art style, from Book > Settings: "crayon" (drawn art) or "classic" (the original vector look). Read at load, switching reloads. */
+const ART_CLASSIC = (() => { try { const q = new URLSearchParams(location.search).get("art"); if (q) return q === "classic"; const s = loadSave(); return !!(s && s.settings && s.settings.art === "classic"); } catch { return false; } })();
+if (ART_CLASSIC) document.documentElement.classList.add("classic");
 function save() { clearTimeout(saveT); try { G.savedAt = now(); localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch (e) { console.warn("save failed", e); } }
 function saveSoon() { clearTimeout(saveT); saveT = setTimeout(save, 500); }
 addEventListener("pagehide", () => G && save());

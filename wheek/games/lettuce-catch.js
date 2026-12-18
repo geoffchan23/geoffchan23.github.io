@@ -225,7 +225,7 @@
     Object.keys(KINDS).forEach((k) => { SPR[k] = sprite(100, 100, KINDS[k].draw); });
 
     let W = 1, H = 1, dpr = 1, groundY = 1, gw = 100, gh = 85, ir = 30;
-    let bg = null;
+    let bg = null, painted = false;
     const clouds = [];
     for (let i = 0; i < 4; i++) clouds.push({ x: i * 130 + rnd(0, 60), y: (i % 2) * 0.35 + rnd(0, 0.2), s: rnd(0.55, 0.9), v: rnd(6, 16) });
 
@@ -255,6 +255,8 @@
     function buildBg() {
       bg = document.createElement("canvas"); bg.width = cv.width; bg.height = cv.height;
       const g = bg.getContext("2d"); g.scale(dpr, dpr); g.lineJoin = "round";
+      painted = typeof drawGameBg === "function" && drawGameBg(g, "lettuce-catch", 0, 0, W, H);
+      if (painted) return;
       const sky = g.createLinearGradient(0, 0, 0, groundY);
       sky.addColorStop(0, "#7fd8ff"); sky.addColorStop(0.7, "#c9f0ff"); sky.addColorStop(1, "#f2fbff");
       g.fillStyle = sky; g.fillRect(0, 0, W, H);
@@ -648,7 +650,7 @@
       if (bg) g.drawImage(bg, 0, 0, W, H);
       g.save();
       if (sh > 0) g.translate(rnd(-sh, sh) * 0.6, rnd(-sh, sh) * 0.6);
-      clouds.forEach((c) => drawCloud(c.x, H * 0.12 + c.y * H * 0.5, c.s * clamp(W / 400, 0.8, 1.3) * 1.25));
+      if (!painted) clouds.forEach((c) => drawCloud(c.x, H * 0.12 + c.y * H * 0.5, c.s * clamp(W / 400, 0.8, 1.3) * 1.25));
       if (S.slow > 0) { g.fillStyle = "rgba(199,179,255,.18)"; g.fillRect(0, 0, W, H); }
       // shadow under items close to ground
       for (const it of S.items) {

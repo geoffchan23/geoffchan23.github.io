@@ -31,11 +31,11 @@ function walkScene(stage, g, dest, ms = 2600) {
     const houses = Array.from({ length: 8 }, (_, i) => `<span class="ws-b" style="--i:${i}">${["🏠", "🌳", "🏡", "🌲", "🏪", "🌳", "🏫", "🌷"][i]}</span>`).join("");
     w.innerHTML = `<div class="ws-sky"><span class="ws-sun">☀️</span><span class="ws-cloud c1">☁️</span><span class="ws-cloud c2">☁️</span></div>
       <div class="ws-far">${houses}${houses}</div><div class="ws-road"><div class="ws-dash"></div></div>
-      <div class="ws-me">${guineaSVG(g, { size: 120, mood: "happy" })}</div>
+      <div class="ws-me">${guineaSVG(g, { size: 120, mood: "happy", layers: "walk" })}</div>
       <div class="ws-sign"><span>${dest.ico}</span><b>${esc(dest.name)}</b></div>
       <button class="ws-skip">Skip ▶▶</button>`;
     stage.appendChild(w);
-    const gp = $(".ws-me .gp, .ws-me svg", w); if (gp) gp.classList.add("walking");
+    const gp = $(".ws-me .gp, .ws-me svg", w); if (gp) gp.classList.add("walking", "dir-r");
     play("whoosh");
     const steps = setInterval(() => play("tick"), 480);
     let done = false;
@@ -51,7 +51,7 @@ function makeActor(stage, g) {
   const el = document.createElement("div"); el.className = "out-actor";
   const bub = document.createElement("div"); bub.className = "out-bubble"; bub.hidden = true;
   let mood = "happy", flip = false, x = 50, y = 78, size = 120, bubT = 0;
-  const draw = () => { el.innerHTML = guineaSVG(g, { size, mood, flip }); };
+  const draw = () => { el.innerHTML = guineaSVG(g, { size, mood, flip, layers: "walk" }); };
   const clampBub = () => { if (bub.hidden) return; const W = stage.clientWidth, w = bub.offsetWidth, c = W * x / 100; let dx = 0; if (c - w / 2 < 6) dx = 6 - (c - w / 2); else if (c + w / 2 > W - 6) dx = W - 6 - (c + w / 2); bub.style.marginLeft = dx + "px"; };
   const place = () => { el.style.left = x + "%"; el.style.top = y + "%"; bub.style.left = x + "%"; bub.style.top = y + "%"; clampBub(); };
   draw(); place(); stage.appendChild(el); stage.appendChild(bub);
@@ -67,9 +67,9 @@ function makeActor(stage, g) {
       if (nx !== x) actor.face(nx < x ? "left" : "right");
       const d = Math.hypot(nx - x, (ny - y) * 1.6); ms = ms ?? Math.max(350, d * 28);
       el.style.transition = `left ${ms}ms linear, top ${ms}ms linear`; bub.style.transition = el.style.transition;
-      const s = gp(); if (s) s.classList.add("walking");
+      const s = gp(), dir = walkDir(nx - x, (ny - y) * 1.6, true); if (s) { s.classList.remove("dir-r", "dir-u", "dir-d"); s.classList.add("walking", dir); }
       x = nx; y = ny; place();
-      return new Promise(r => setTimeout(() => { const s2 = gp(); if (s2) s2.classList.remove("walking"); r(); }, ms));
+      return new Promise(r => setTimeout(() => { const s2 = gp(); if (s2) s2.classList.remove("walking", "dir-u", "dir-d", "dir-r"); r(); }, ms));
     },
     say(text, ms = 2600) { bub.textContent = text; bub.hidden = false; clampBub(); bub.classList.remove("pop"); void bub.offsetWidth; bub.classList.add("pop"); clearTimeout(bubT); bubT = setTimeout(() => { bub.hidden = true; }, ms); },
     anim(name, ms = 700) { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); return new Promise(r => setTimeout(() => { el.classList.remove(name); r(); }, ms)); },

@@ -550,8 +550,10 @@
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.lineJoin = "round"; g.lineCap = "round";
       // background: soft lilac sky with dots
-      const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, "#d9c9ff"); sk.addColorStop(1, "#c4f0a2");
-      g.fillStyle = sk; g.fillRect(0, 0, W, H);
+      if (!(typeof drawGameBg === "function" && drawGameBg(g, "conga-line", 0, 0, W, H))) {
+        const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, "#d9c9ff"); sk.addColorStop(1, "#c4f0a2");
+        g.fillStyle = sk; g.fillRect(0, 0, W, H);
+      }
       g.save();
       if (S.shake > 0) g.translate(rnd(-S.shake, S.shake) * 0.6, rnd(-S.shake, S.shake) * 0.6);
       if (boardCv) {

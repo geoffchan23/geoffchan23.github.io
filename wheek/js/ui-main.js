@@ -68,7 +68,7 @@ function bar(label, v, ico) {
 }
 function npcBox(id, line) {
   const n = NPCS[id];
-  return `<div class="npc"><div class="npc-face">${n.ico}</div><div class="npc-talk"><b>${esc(n.name)}</b><span class="npc-role">${esc(n.role)}</span><p>${esc(line || pick(n.lines))}</p></div></div>`;
+  return `<div class="npc"><div class="npc-face">${npcArt(id, n.ico)}</div><div class="npc-talk"><b>${esc(n.name)}</b><span class="npc-role">${esc(n.role)}</span><p>${esc(line || pick(n.lines))}</p></div></div>`;
 }
 function itemIcon(id, big) {
   const it = ITEM[id]; if (!it) return "❓";
@@ -236,7 +236,9 @@ function boop(g, btn, e) {
   getAC();
   const svg = btn.querySelector("svg"), r = svg.getBoundingClientRect();
   const x = e.clientX, y = e.clientY;
-  const nose = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height * (132 / 198))) < r.width * .09;
+  const nh = svg.querySelector(".nose-hit"), nr = nh && nh.getBoundingClientRect();
+  // the nose is wherever the (drawn or vector) face put it, with a fingertip of slack
+  const nose = nr && nr.width > 0 ? Math.hypot(x - (nr.left + nr.width / 2), y - (nr.top + nr.height / 2)) < Math.max(nr.width * .65, r.width * .09) : Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height * (132 / 198))) < r.width * .09;
   const t = performance.now();
   boopState.combo = t - boopState.last < 700 ? boopState.combo + 1 : 1; boopState.last = t;
   g.boops = (g.boops || 0) + 1; G.stats.boops++; questProgress("boop");
@@ -471,7 +473,7 @@ EVENT_VIEWS.passed = (e, done) => {
 };
 EVENT_VIEWS.rescue = (e, done) => {
   const g = G.guineas.find(x => x.id === e.id);
-  const m = openModal(`<div class="center"><div class="big-emoji">👵</div><h2>Grandma Wheek is here!</h2><p class="mtext">"Oh sweetie, your hutch is so quiet. I brought you someone special who needs a friend."</p>${g ? guineaSVG(g, { size: 140, mood: "happy" }) : ""}<p class="mtext">Meet <b>${g ? esc(g.name) : "your new friend"}</b>!</p><div class="mrow"><button class="btn green" data-ok>Hello!</button></div></div>`, { onClose: () => { done(); render(); } });
+  const m = openModal(`<div class="center"><div class="big-emoji">${npcArt("grandma", "👵")}</div><h2>Grandma Wheek is here!</h2><p class="mtext">"Oh sweetie, your hutch is so quiet. I brought you someone special who needs a friend."</p>${g ? guineaSVG(g, { size: 140, mood: "happy" }) : ""}<p class="mtext">Meet <b>${g ? esc(g.name) : "your new friend"}</b>!</p><div class="mrow"><button class="btn green" data-ok>Hello!</button></div></div>`, { onClose: () => { done(); render(); } });
   $("[data-ok]", m.el).onclick = () => m.close();
 };
 EVENT_VIEWS.elder = (e, done) => done();

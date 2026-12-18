@@ -54,6 +54,7 @@
   const CSS = `
   .g-cups{position:absolute;inset:0;overflow:hidden;font-family:var(--body);color:var(--ink);touch-action:none;
     background:radial-gradient(circle at 20% 30%,rgba(255,216,77,.25) 0 3px,transparent 4px) 0 0/70px 60px,radial-gradient(circle at 70% 60%,rgba(255,143,199,.3) 0 3px,transparent 4px) 0 0/90px 80px,radial-gradient(ellipse at 50% 55%,#7a3fb8 0,#47267a 55%,#2a1650 100%)}
+  .g-cups.painted .tent,.g-cups.painted .tentshade,.g-cups.painted .lights{display:none}
   .g-cups .cups{position:absolute;inset:0;z-index:2}
   .g-cups .banner{position:absolute;left:50%;transform:translateX(-50%);z-index:1;font-family:var(--display);color:#ffd84d;-webkit-text-stroke:2px var(--ink);text-shadow:0 4px 0 var(--ink);white-space:nowrap;opacity:.9;pointer-events:none}
   .g-cups .tent{position:absolute;left:-10px;right:-10px;top:0;height:120px;
@@ -137,6 +138,7 @@
       const pigName = (api.guinea && api.guinea.name) || "Pudding";
       const el = document.createElement("div");
       el.className = "g-cups";
+      if (typeof gameBg === "function" && gameBg(ID)) { el.classList.add("painted"); el.style.background = `url(art/ico/gbg-${ID}.webp) center/cover no-repeat`; }
       el.innerHTML = `<style>${CSS}</style>
         <div class="tent"></div><div class="tentshade"></div><div class="lights"></div>
         <div class="banner">WHERE'S ${pigName.toUpperCase()}?</div><div class="table"></div>
