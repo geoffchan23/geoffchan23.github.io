@@ -122,7 +122,8 @@ function guineaSVG(g, opts = {}) {
   const stage0 = opts.stage || (g.born ? stageOf(g) : "adult");
   if (!opts.noOutfit && g.outfit) {  // outfit pieces for each drawn pose: back views get the hat, side views hat + neck
     const hatL = slotLayer(g.outfit, "hat"), neckL = slotLayer(g.outfit, "neck"), faceL = slotLayer(g.outfit, "face");
-    opts = Object.assign({}, opts, { _overlay: (hatL || neckL || faceL) ? kind => kind === "back" ? hatL : kind === "side" ? neckL + hatL : neckL + faceL + hatL : null });
+    const nDy = typeof gpSet === "function" && gpSet(g.genes || g, stage0) === "baby" ? NECK_DY_BABY : NECK_DY;
+    opts = Object.assign({}, opts, { _overlay: (hatL || neckL || faceL) ? kind => ({ o: kind === "back" ? "" : kind === "side" ? neckWrap(neckL, -6) : neckWrap(neckL, nDy) + faceL, hat: hatL }) : null });
   }
   const spr = typeof gpLayers === "function" ? gpLayers(g, opts, stage0) : null;
   if (spr) return spriteSVG(g, opts, stage0, spr);
@@ -140,7 +141,7 @@ function spriteSVG(g, opts, stage, spr) {
   // the body box of the neutral frame, for things that sit on the body rather than the face (tufts, glitter, back slot)
   const nb = gpPlace(gpRole(spr.set, "neutral")[0]), by0 = GP_VB.ground - nb.h, bodyXf = `translate(100 ${((by0 + GP_VB.ground) / 2).toFixed(1)}) scale(${(nb.w / 172).toFixed(3)} ${(nb.h / 132).toFixed(3)}) translate(-100 -101)`;
   const backL = opts.noOutfit ? "" : slotLayer(g.outfit, "back"), feetL = opts.noOutfit ? "" : slotLayer(g.outfit, "feet");
-  const outfit = opts.noOutfit ? "" : outfitLayers(g.outfit);
+  const outfit = opts.noOutfit ? "" : neckWrap(outfitLayers(g.outfit, ["neck"]), spr.set === "baby" ? NECK_DY_BABY : NECK_DY) + outfitLayers(g.outfit, ["face"]) + gpHatWrap(outfitLayers(g.outfit, ["hat"]), spr.faceXf.hatDy || 0, spr.faceXf.hatK);
   const mask = opts.noTufts || opts.standalone ? 0 : (g.tuftMask || 0);
   const tuftFill = gn.m ? "#fffaf3" : g.dye && DYES[g.dye] ? DYES[g.dye].c : gn.h === "skinny" ? "#ffc9c2" : FUR[gn.c].c, tuftLine = shadeHex(tuftFill, -.55);
   // the tuft layer is fitted to whichever front pose is showing (the petted pose is a wide, flat melt), so tufts stay on the fur
@@ -263,9 +264,9 @@ function sparkles(rnd) {
   return Array.from({ length: 3 }, (_, i) => { const x = [18, 182, 172][i], y = [20, 30, 150][i], r = 7 - i; return `<path class="spk" style="animation-delay:${(i * .4).toFixed(1)}s" d="M${x} ${y - r}L${x + r * .3} ${y - r * .3}L${x + r} ${y}L${x + r * .3} ${y + r * .3}L${x} ${y + r}L${x - r * .3} ${y + r * .3}L${x - r} ${y}L${x - r * .3} ${y - r * .3}Z" fill="#ffd84d" stroke="#2b1640" stroke-width="1.6"/>`; }).join("");
 }
 function slotLayer(o, slot) { const it = o && o[slot] && ITEM[o[slot]]; return it && it.svg ? `<g class="slot-${slot}">${outfitArt(it)}</g>` : ""; }
-function outfitLayers(o) {
+function outfitLayers(o, slots = ["neck", "face", "hat"]) {
   if (!o) return "";
-  return ["neck", "face", "hat"].map(s => { const it = o[s] && ITEM[o[s]]; return it && it.svg ? outfitArt(it) : ""; }).join("");
+  return slots.map(s => { const it = o[s] && ITEM[o[s]]; return it && it.svg ? outfitArt(it) : ""; }).join("");
 }
 /* Geoff-style drawn outfit (art/ico scenes "of.<id>") drawn into the exact box the vector outfit used, so it sits where it always did */
 const OF_BOX = {};
@@ -283,11 +284,24 @@ function outfitArt(it) {
       b = OF_BOX[it.id] = [r.x, r.y, r.width, r.height];
     } catch { return it.svg; }
   }
-  // drawn heads are bigger than the old vector ones: hats grow from their brim, neckwear a touch
-  const k = it.slot === "hat" ? 1.35 : it.slot === "neck" ? 1.12 : 1, [x, y, w, h] = b, W = w * k, H = h * k;
-  const X = x - (W - w) / 2, Y = it.slot === "hat" ? y + h - H : y - (H - h) / 2;
-  return `<image class="of-art" href="${u}" x="${X.toFixed(1)}" y="${Y.toFixed(1)}" width="${W.toFixed(1)}" height="${H.toFixed(1)}" preserveAspectRatio="xMidYMid meet"/>`;
+  // drawn heads are bigger than the old vector ones. Hats keep the drawing's own shape: as wide as the old hat (a bit more),
+  // standing on the old brim line, so they sit on the head instead of floating in a letterboxed box. Neckwear grows a touch.
+  const [x, y, w, h] = b, v = typeof SCN !== "undefined" && SCN.map && SCN.map["of." + it.id], ar = Array.isArray(v) && v[1] ? v[2] / v[1] : h / w;
+  if (it.slot === "hat" && !HAT_WRAP[it.id]) {
+    const W = w * (HAT_K[it.id] || 1.2), H = W * ar;
+    return `<image class="of-art" href="${u}" x="${(x - (W - w) / 2).toFixed(1)}" y="${(y + h - H).toFixed(1)}" width="${W.toFixed(1)}" height="${H.toFixed(1)}"/>`;
+  }
+  const n = OF_NUDGE[it.id] || [0, 0, 1], k = (it.slot === "hat" ? 1.35 : it.slot === "neck" ? 1.12 : 1) * n[2], W = w * k, H = h * k;
+  const X = x - (W - w) / 2 + n[0], Y = y - (H - h) / 2 + n[1];
+  return `<image class="of-art"${HAT_WRAP[it.id] === 2 ? ' style="mix-blend-mode:multiply"' : ""} href="${u}" x="${X.toFixed(1)}" y="${Y.toFixed(1)}" width="${W.toFixed(1)}" height="${H.toFixed(1)}" preserveAspectRatio="xMidYMid meet"/>`;
 }
+/* helmets that wrap the whole head keep their box; per-hat width tweaks */
+const HAT_WRAP = { astrohelm: 2, slimehelm: 1 }, HAT_K = { sunhat: .9 };
+/* drawings whose shape differs from the old vector piece: [dx, dy, scale] in face space */
+const OF_NUDGE = { snorkel: [-6, 22, .92], glasses: [0, 3, 1.2], backpack: [-12, 14, .95], herocape: [0, -6, 1.2] };
+/* the drawn guineas' mouths sit lower than the old vector mouth, so neckwear drops onto the chest */
+const NECK_DY = 18, NECK_DY_BABY = -2;  // baby eyes are set wide, so the face scale is bigger and the chest closer
+const neckWrap = (s, dy = NECK_DY) => s ? `<g class="neck-fit" transform="translate(0 ${dy})">${s}</g>` : "";
 
 /* ---------- life ---------- */
 const STAGES = { baby: "Baby", kid: "Kid", adult: "Adult", elder: "Golden Oldie", ancient: "Wise Old Legend" };

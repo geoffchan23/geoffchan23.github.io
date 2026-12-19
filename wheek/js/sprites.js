@@ -237,13 +237,26 @@ function gpFaceXf(name) {
    side frames put the head at the front (right), back frames at the top middle. */
 const GP_KIND = { walkr: "side", walkl: "side", side: "side", sidel: "side", hop: "side", toot: "side", zoom: "side", swim: "side", walku: "back", back: "back" };
 function gpAnchorXf(name, kind, neutralXf, neutral) {
-  if (kind === "front" && GP_ATLAS.frames[name][7]) return gpFaceXf(name).str;
+  if (kind === "front" && GP_ATLAS.frames[name][7]) return gpFaceXf(name);
   const p = gpPlace(name), n = gpPlace(neutral), s = neutralXf.s || 1;
   const fy = neutralXf.my != null ? (neutralXf.my - n.ty) / n.h : .36;
   const mx = kind === "side" ? p.tx + p.w * .74 : p.tx + GP_ATLAS.frames[name][5] * p.k;
   const my = p.ty + p.h * (kind === "front" ? fy : .34);
-  return `translate(${mx.toFixed(1)} ${my.toFixed(1)}) scale(${s.toFixed(3)}) translate(-100 -92)`;
+  return { s, mx, my, str: `translate(${mx.toFixed(1)} ${my.toFixed(1)}) scale(${s.toFixed(3)}) translate(-100 -92)` };
 }
+/* hats sit on the drawn head: the old vector head top (y GP_CROWN in face space) is moved onto the frame's measured fur top */
+const GP_CROWN = 30;
+/* spiky sets: the measured top is the tips of the spikes, so hats sink a little further into the fur */
+const GP_SINK = { aby: 9, lion: 4 };
+function gpHatDy(name, kind, xf) {
+  const f = GP_ATLAS.frames[name], c = f[8];
+  if (!c || xf.my == null) return 0;
+  const p = gpPlace(name), top = p.ty + (kind === "side" ? c[1] : c[0]) * p.k;
+  return (top - (xf.my + xf.s * (GP_CROWN - 92))) / xf.s + (GP_SINK[f[0]] || 0);
+}
+/* long-haired sets have close-set eyes, so the eye-based scale shrinks hats: grow them back toward a smooth head's size */
+function gpHatK(neutral) { const e = GP_ATLAS.frames[neutral] && GP_ATLAS.frames[neutral][7]; return e ? Math.min(1.25, Math.max(.8, 55.6 / (e[2] - e[0]))) : 1; }
+function gpHatWrap(hat, dy, k = 1) { return hat ? `<g class="hat-fit" transform="translate(100 ${(GP_CROWN + dy).toFixed(1)}) scale(${k.toFixed(3)}) translate(-100 ${-GP_CROWN})">${hat}</g>` : ""; }
 
 /* animation timing for each looped role: seconds per full loop */
 const GP_DUR = { walkr: .8, walkl: .8, walkd: .6, walku: .6, pwalkr: .9, pwalkl: .9, hop: .65, sleep: 3.2, eat: 1, groom: 1.3, toot: .95, zoom: .42, sit: 1.6, swim: .7 };
@@ -258,6 +271,7 @@ function gpLayers(g, opts, stage) {
   const neutral = (preg && R("pneutral")) || (g.sick && R("sick")) || R("neutral");
   if (!neutral) return null;
   const faceXf = gpFaceXf(neutral[0]);
+  faceXf.hatDy = gpHatDy(neutral[0], "front", faceXf); faceXf.hatK = gpHatK(neutral[0]);
   const use = (name, cls, extra = "") => {
     const p = gpPlace(name), xf = `translate(${p.tx.toFixed(1)} ${p.ty.toFixed(1)}) scale(${p.k.toFixed(4)})`;
     const el = opts.standalone ? `<image href="${gpFrameURL(name, c)}" width="${GP_ATLAS.frames[name][3]}" height="${GP_ATLAS.frames[name][4]}" transform="${xf}"/>` : `<use href="#${gpEnsure(name, c, opts._now)}" transform="${xf}"/>`;
@@ -280,8 +294,9 @@ function gpLayers(g, opts, stage) {
     if (!frames) return "";
     has.push(role);
     const n = frames.length, d = GP_DUR[role] || .8;
-    const kind = GP_KIND[role] || "front", ov = opts._overlay ? opts._overlay(kind) : "";
-    const ovl = ov ? `<g class="ov">${ov.replace(/^/, `<g transform="${gpAnchorXf(frames[0], kind, faceXf, neutral[0])}">`)}</g></g>` : "";
+    const kind = GP_KIND[role] || "front", ov = opts._overlay ? opts._overlay(kind) : null;
+    let ovl = "";
+    if (ov && (ov.o || ov.hat)) { const xf = gpAnchorXf(frames[0], kind, faceXf, neutral[0]); ovl = `<g class="ov"><g transform="${xf.str}">${ov.o}${gpHatWrap(ov.hat, gpHatDy(frames[0], kind, xf), faceXf.hatK)}</g></g>`; }
     const fr = (frames.length === 1 ? use(frames[0], "f1") : frames.map((f, i) => use(f, "f", ` style="animation:gpf${n} ${d}s linear ${(i * d / n).toFixed(3)}s infinite"`)).join("")) + ovl;
     return `<g class="sp sp-${role}" data-n="${n}"${mirror ? ' transform="translate(200 0) scale(-1 1)"' : ""}>${fr}</g>`;
   };
