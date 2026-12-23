@@ -1,32 +1,16 @@
 {
-  "generatedAt": "2026-12-23T15:45:49Z",
+  "generatedAt": "2026-12-23T16:46:09Z",
   "last24h": {
-    "totalTokens": 629627818,
-    "costUsd": 562.2328513499997,
+    "totalTokens": 575044367,
+    "costUsd": 482.5085035499999,
     "byModel": {
-      "claude-opus-5-6": 468393271,
-      "claude-opus-5-5": 161079191,
-      "claude-haiku-5-5": 155356,
+      "claude-opus-5-6": 412976225,
+      "claude-haiku-5-5": 250706,
+      "claude-opus-5-5": 161817436,
       "<synthetic>": 0
     }
   },
   "hourly": [
-    {
-      "t": "2026-12-16T15:00:00Z",
-      "tokens": 5732932,
-      "costUsd": 8.024074250000002,
-      "byModel": {
-        "claude-opus-5-5": 5732932
-      }
-    },
-    {
-      "t": "2026-12-16T16:00:00Z",
-      "tokens": 26425443,
-      "costUsd": 17.448474750000003,
-      "byModel": {
-        "claude-opus-5-5": 26425443
-      }
-    },
     {
       "t": "2026-12-16T17:00:00Z",
       "tokens": 14425445,
@@ -979,12 +963,21 @@
     },
     {
       "t": "2026-12-23T15:00:00Z",
-      "tokens": 38581376,
-      "costUsd": 38.91632365000003,
+      "tokens": 44736556,
+      "costUsd": 44.584346650000036,
       "byModel": {
-        "claude-opus-5-6": 33683031,
-        "claude-opus-5-5": 4854919,
+        "claude-opus-5-6": 35504914,
+        "claude-opus-5-5": 9188216,
         "claude-haiku-5-5": 43426
+      }
+    },
+    {
+      "t": "2026-12-23T16:00:00Z",
+      "tokens": 33389692,
+      "costUsd": 27.697546950000014,
+      "byModel": {
+        "claude-haiku-5-5": 95350,
+        "claude-opus-5-6": 33294342
       }
     }
   ],
@@ -3775,13 +3768,13 @@
     },
     {
       "t": "2026-12-23",
-      "tokens": 222601028,
-      "costUsd": 204.70106639999977,
+      "tokens": 262145900,
+      "costUsd": 238.06663634999973,
       "byModel": {
         "<synthetic>": 0,
-        "claude-opus-5-6": 139061386,
-        "claude-opus-5-5": 83496216,
-        "claude-haiku-5-5": 43426
+        "claude-opus-5-6": 174177611,
+        "claude-haiku-5-5": 138776,
+        "claude-opus-5-5": 87829513
       }
     }
   ]
