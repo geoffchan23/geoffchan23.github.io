@@ -1,31 +1,21 @@
 {
-  "generatedAt": "2026-12-28T15:24:31Z",
+  "generatedAt": "2026-12-28T16:24:52Z",
   "last24h": {
-    "totalTokens": 670565497,
-    "costUsd": 658.3849232500002,
+    "totalTokens": 661440473,
+    "costUsd": 634.4421402500001,
     "byModel": {
-      "claude-opus-5-6": 634931327,
+      "claude-opus-5-6": 625806303,
       "<synthetic>": 0,
       "claude-opus-5-5": 35634170
     }
   },
   "hourly": [
     {
-      "t": "2026-12-21T15:00:00Z",
-      "tokens": 20854172,
-      "costUsd": 17.743611249999994,
-      "byModel": {
-        "claude-opus-5-5": 20854172
-      }
-    },
-    {
       "t": "2026-12-21T16:00:00Z",
-      "tokens": 205752854,
-      "costUsd": 100.49445790000003,
+      "tokens": 21465015,
+      "costUsd": 12.750979000000003,
       "byModel": {
-        "claude-sonnet-5-5": 149784595,
-        "claude-opus-5-5": 55673461,
-        "claude-haiku-5-5": 294798
+        "claude-opus-5-5": 21465015
       }
     },
     {
@@ -1223,10 +1213,10 @@
     },
     {
       "t": "2026-12-28T15:00:00Z",
-      "tokens": 3015196,
-      "costUsd": 1.5633625,
+      "tokens": 4827115,
+      "costUsd": 2.481469,
       "byModel": {
-        "claude-opus-5-6": 3015196
+        "claude-opus-5-6": 4827115
       }
     }
   ],
@@ -4057,10 +4047,10 @@
     },
     {
       "t": "2026-12-28",
-      "tokens": 500147434,
-      "costUsd": 449.09667650000034,
+      "tokens": 501959353,
+      "costUsd": 450.01478300000036,
       "byModel": {
-        "claude-opus-5-6": 464513264,
+        "claude-opus-5-6": 466325183,
         "claude-opus-5-5": 35634170
       }
     }
