@@ -1,21 +1,20 @@
 {
-  "generatedAt": "2026-12-31T04:27:26Z",
+  "generatedAt": "2026-12-31T05:27:45Z",
   "last24h": {
-    "totalTokens": 279933577,
-    "costUsd": 293.06869065000006,
+    "totalTokens": 232876331,
+    "costUsd": 225.27647840000006,
     "byModel": {
-      "claude-opus-5-6": 279197763,
-      "<synthetic>": 0,
+      "claude-opus-5-6": 232140517,
       "claude-haiku-5-5": 735814
     }
   },
   "hourly": [
     {
       "t": "2026-12-24T05:00:00Z",
-      "tokens": 2128621,
-      "costUsd": 3.922791,
+      "tokens": 1065038,
+      "costUsd": 0.5516405,
       "byModel": {
-        "claude-opus-5-6": 2128621
+        "claude-opus-5-6": 1065038
       }
     },
     {
