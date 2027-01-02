@@ -1,28 +1,20 @@
 {
-  "generatedAt": "2027-01-02T16:46:52Z",
+  "generatedAt": "2027-01-02T17:47:11Z",
   "last24h": {
-    "totalTokens": 746553225,
-    "costUsd": 722.2101008,
+    "totalTokens": 661146288,
+    "costUsd": 627.7447590499999,
     "byModel": {
-      "claude-opus-5-6": 745814748,
+      "claude-opus-5-6": 660407811,
       "claude-haiku-5-5": 738477
     }
   },
   "hourly": [
     {
-      "t": "2026-12-26T16:00:00Z",
-      "tokens": 3118635,
-      "costUsd": 1.6745305,
-      "byModel": {
-        "claude-opus-5-6": 3118635
-      }
-    },
-    {
       "t": "2026-12-26T17:00:00Z",
-      "tokens": 18107370,
-      "costUsd": 15.340890999999996,
+      "tokens": 8943249,
+      "costUsd": 5.18621625,
       "byModel": {
-        "claude-opus-5-6": 18107370
+        "claude-opus-5-6": 8943249
       }
     },
     {
@@ -964,18 +956,18 @@
     },
     {
       "t": "2027-01-02T09:00:00Z",
-      "tokens": 78342937,
-      "costUsd": 88.05260525,
+      "tokens": 32845483,
+      "costUsd": 23.16094025,
       "byModel": {
-        "claude-opus-5-6": 78342937
+        "claude-opus-5-6": 32845483
       }
     },
     {
       "t": "2027-01-02T10:00:00Z",
-      "tokens": 68715201,
-      "costUsd": 60.597935499999984,
+      "tokens": 17534615,
+      "costUsd": 14.469812750000001,
       "byModel": {
-        "claude-opus-5-6": 68715201
+        "claude-opus-5-6": 17534615
       }
     },
     {
@@ -1000,6 +992,14 @@
       "costUsd": 0.284172,
       "byModel": {
         "claude-opus-5-6": 543928
+      }
+    },
+    {
+      "t": "2027-01-02T17:00:00Z",
+      "tokens": 23619217,
+      "costUsd": 28.55412599999998,
+      "byModel": {
+        "claude-opus-5-6": 23619217
       }
     }
   ],
@@ -3876,10 +3876,10 @@
     },
     {
       "t": "2027-01-02",
-      "tokens": 514377798,
-      "costUsd": 514.5947048500017,
+      "tokens": 441318975,
+      "costUsd": 432.12904310000056,
       "byModel": {
-        "claude-opus-5-6": 514254373,
+        "claude-opus-5-6": 441195550,
         "claude-haiku-5-5": 123425
       }
     }
