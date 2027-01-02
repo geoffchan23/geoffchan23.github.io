@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2027-01-02T10:44:56Z",
+  "generatedAt": "2027-01-02T11:45:17Z",
   "last24h": {
-    "totalTokens": 772744530,
-    "costUsd": 746.8746040499998,
+    "totalTokens": 763700004,
+    "costUsd": 740.1329330499998,
     "byModel": {
-      "claude-opus-5-6": 772006053,
+      "claude-opus-5-6": 762961527,
       "claude-haiku-5-5": 738477
     }
   },
